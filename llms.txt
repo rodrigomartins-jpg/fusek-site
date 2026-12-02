@@ -14,14 +14,14 @@ Termos-chave:
 
 - [Avaliação inicial (questionário)](https://fusek.com.br/): Primeira leitura gratuita sobre Clareza, Previsibilidade e Direção. Não exige balancete nem extrato.
 - [Diagnóstico de Maturidade Financeira](https://fusek.com.br/): Aprofundamento com dados reais, causas e prioridades. Porta de entrada para o acompanhamento mensal.
-- [Curva de Maturidade Financeira (página canônica)](https://fusek.com.br/curva): Definição oficial do modelo em três fases (Clareza → Previsibilidade → Direção) e como o Diagnóstico a utiliza.
+- [Curva de Maturidade Financeira (página canônica)](https://fusek.com.br/curva/): Definição oficial do modelo em três fases (Clareza → Previsibilidade → Direção) e como o Diagnóstico a utiliza.
 - [Página principal](https://fusek.com.br/): Visão completa das três frentes, Curva de Maturidade e simulador de impacto de margem e prazo de recebimento.
 
 ## Insights e estudos
 
 - [Insights](https://fusek.com.br/insights/): Estudos e análises sobre caixa, margem e decisão em empresas brasileiras.
 - [Seu prazo de recebimento subiu 4 dias. Quanto caixa isso consumiu?](https://fusek.com.br/insights/prazo-de-recebimento-4-dias/): Exemplo de cálculo: 1 dia de prazo ≈ R$ 100 mil em empresa de R$ 3 milhões/mês a prazo.
-- [A armadilha do crescimento (distribuidoras)](https://fusek.com.br/insights/): Estudo setorial sobre capital exigido pelo crescimento em distribuidoras de médio porte.
+- [A armadilha do crescimento (distribuidoras)](https://fusek.com.br/insights/armadilha-do-crescimento/): Estudo setorial sobre capital exigido pelo crescimento em distribuidoras de médio porte.
 
 ## Contato e dados da empresa
 
