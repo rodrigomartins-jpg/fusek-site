@@ -33,14 +33,15 @@ img{display:block;max-width:100%}
 .nav-link:hover,.logout:hover{border-color:#B7BEC5}
 .container{flex:1;display:grid;align-content:center;padding-block:clamp(24px,6vw,76px)}
 .portal-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:min(100%,960px);margin-inline:auto;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
-.portal-brand{position:relative;isolation:isolate;min-height:430px;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(32px,5vw,60px);overflow:hidden;background:var(--g);color:#fff}
-.portal-brand img{position:absolute;z-index:-1;top:-68px;right:-100px;width:420px;height:auto;max-width:none;opacity:.85;pointer-events:none}
-.portal-brand p{max-width:12ch;margin:0;font-size:clamp(30px,3.4vw,46px);line-height:1.08;font-weight:600;letter-spacing:-.035em;text-wrap:balance}
-.portal-brand p::before{display:block;width:42px;height:3px;margin-bottom:22px;background:var(--y);content:""}
+.portal-brand{min-height:430px;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:clamp(28px,5vw,56px);background:var(--g);color:#fff}
+.portal-brand img{width:clamp(176px,27vw,300px);height:auto;align-self:center;margin-block:-46px;pointer-events:none}
+.portal-brand p{max-width:16ch;margin:4px 0 0;font-size:clamp(26px,3.2vw,40px);line-height:1.14;font-weight:600;letter-spacing:-.035em;text-wrap:balance}
 .card{min-width:0;padding:clamp(28px,5vw,56px)}
 .auth-card{align-self:center}
 .portal-shell:has(#chatCard:not(.hidden)){display:block}
 .portal-shell:has(#chatCard:not(.hidden)) .portal-brand{display:none}
+.container:has(#chatCard:not(.hidden)){align-content:start;padding-block:clamp(16px,3vw,36px) 48px}
+#chatCard{padding:clamp(22px,4vw,40px)}
 h1{font-size:clamp(29px,4vw,38px);line-height:1.12;letter-spacing:-.028em;font-weight:600;margin:0 0 10px}
 .sub{color:var(--soft);font-size:15px;margin:0 0 26px}
 input,button,select,textarea{font:inherit;color:inherit}
@@ -59,6 +60,9 @@ input::placeholder{color:var(--soft)}
 .input-row input{margin:0}
 .input-row button{width:auto}
 .scope{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.scope-feedback{margin:0 0 14px;padding:12px 14px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm)}
+.scope-feedback p{margin:0;color:var(--soft);font-size:14px}
+.scope-feedback .text-btn{margin-top:2px}
 .feedback{color:var(--soft);font-size:14px;margin:10px 0 0}
 .feedback:empty{margin:0}
 .text-btn{display:block;background:none;border:0;color:var(--ocink);min-height:40px;padding:8px 0;margin:6px 0 0;font-size:13px;font-weight:600;cursor:pointer;text-underline-offset:3px;text-decoration:underline}
@@ -69,10 +73,9 @@ button:disabled{opacity:.5;cursor:default}
 .footer a{text-underline-offset:3px}
 @media(max-width:660px){
   .portal-shell{grid-template-columns:1fr}
-  .portal-brand{min-height:0;padding:24px}
-  .portal-brand img{width:240px;top:-96px;right:-88px;opacity:.35}
-  .portal-brand p{max-width:24ch;font-size:23px}
-  .portal-brand p::before{width:30px;margin-bottom:12px}
+  .portal-brand{min-height:0;display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px;padding:14px 18px}
+  .portal-brand img{width:72px;margin:0}
+  .portal-brand p{margin:0;max-width:25ch;font-size:clamp(17px,4.5vw,22px)}
   .brand img{width:104px}
   .nav-link,.logout{padding-inline:10px}
   .scope{grid-template-columns:1fr}
@@ -143,18 +146,24 @@ button:disabled{opacity:.5;cursor:default}
     <div class="scope">
       <div>
         <label for="cliente">Empresa</label>
-        <select id="cliente" disabled></select>
+        <select id="cliente" disabled><option value="">Nenhuma empresa disponível</option></select>
       </div>
       <div>
         <label for="periodo">Período</label>
-        <select id="periodo" disabled></select>
+        <select id="periodo" disabled><option value="">Nenhum período disponível</option></select>
       </div>
     </div>
-    <div class="messages" id="messages" role="log"></div>
-    <form class="input-row" id="questionForm">
-      <input type="text" id="pergunta" aria-label="Pergunta" placeholder="Ex: Qual foi a margem bruta?" maxlength="1200" required disabled>
-      <button class="btn" id="sendBtn" type="submit" disabled>Enviar</button>
-    </form>
+    <div class="scope-feedback hidden" id="scopeFeedback">
+      <p id="scopeStatus" role="status"></p>
+      <button class="text-btn hidden" id="retryContext" type="button">Tentar novamente</button>
+    </div>
+    <div class="hidden" id="questionPanel">
+      <div class="messages" id="messages" role="log"></div>
+      <form class="input-row" id="questionForm">
+        <input type="text" id="pergunta" aria-label="Pergunta" placeholder="Ex: Qual foi a margem bruta?" maxlength="1200" required disabled>
+        <button class="btn" id="sendBtn" type="submit" disabled>Enviar</button>
+      </form>
+    </div>
     <p class="feedback" id="chatStatus" role="status"></p>
     <div class="internal hidden" id="internalTools">
       <button class="logout" id="promptBtn" type="button" disabled>Gerar prompt interno</button>
@@ -200,6 +209,10 @@ const cliente = document.getElementById('cliente');
 const periodo = document.getElementById('periodo');
 const pergunta = document.getElementById('pergunta');
 const sendBtn = document.getElementById('sendBtn');
+const scopeFeedback = document.getElementById('scopeFeedback');
+const scopeStatus = document.getElementById('scopeStatus');
+const retryContext = document.getElementById('retryContext');
+const questionPanel = document.getElementById('questionPanel');
 const internalTools = document.getElementById('internalTools');
 const promptBtn = document.getElementById('promptBtn');
 const copyBtn = document.getElementById('copyBtn');
@@ -230,10 +243,11 @@ function storedRecoveryUser() {
 
 function syncControls() {
   cliente.disabled = busy || !clientes.length;
-  periodo.disabled = busy || !periodo.options.length;
+  periodo.disabled = busy || !periodo.value;
   pergunta.disabled = sendBtn.disabled = busy || !periodo.value;
   promptBtn.disabled = busy || !lastQuestion;
   logoutBtn.disabled = busy;
+  retryContext.disabled = busy;
 }
 
 function clearPrompt() {
@@ -247,22 +261,33 @@ function selectScope() {
   messages.replaceChildren();
   pergunta.value = '';
   clearPrompt();
-  chatStatus.textContent = periodo.value ? '' : 'Nenhum período aprovado está disponível.';
+  chatStatus.textContent = '';
+  questionPanel.classList.toggle('hidden', !periodo.value);
   syncControls();
+}
+
+function showScopeStatus(message = '', retry = false) {
+  scopeStatus.textContent = message;
+  scopeFeedback.classList.toggle('hidden', !message);
+  retryContext.classList.toggle('hidden', !retry);
 }
 
 function selectClient() {
   const selected = clientes.find(item => item.id === cliente.value);
-  periodo.replaceChildren(...(selected?.periodos || []).map(item => new Option(item.rotulo, item.id)));
+  const options = (selected?.periodos || []).map(item => new Option(item.rotulo, item.id));
+  periodo.replaceChildren(...(options.length ? options : [new Option('Nenhum período disponível', '')]));
   selectScope();
+  showScopeStatus(!selected ? 'Nenhuma empresa está disponível para esta conta.' :
+    options.length ? '' : 'Esta empresa ainda não tem um período aprovado.');
 }
 
 function showLogin(message = '') {
   sessionRevision++;
   clientes = [];
-  cliente.replaceChildren();
-  periodo.replaceChildren();
+  cliente.replaceChildren(new Option('Nenhuma empresa disponível', ''));
+  periodo.replaceChildren(new Option('Nenhum período disponível', ''));
   selectScope();
+  showScopeStatus();
   loginStatus.textContent = message;
   loginForm.classList.remove('hidden');
   recoveryRequestForm.classList.add('hidden');
@@ -377,23 +402,24 @@ async function callChat(payload) {
 }
 
 async function openChat() {
-  if (recoveryUser) return;
+  if (recoveryUser || busy) return;
+  const revision = sessionRevision;
   loginCard.classList.add('hidden');
   chatCard.classList.remove('hidden');
   logoutBtn.classList.remove('hidden');
-  chatStatus.textContent = 'Carregando períodos…';
+  showScopeStatus('Carregando empresas e períodos…');
   busy = true;
   syncControls();
   try {
     const context = await callChat({ acao: 'contexto' });
     if (!context) return;
     clientes = context.clientes;
-    cliente.replaceChildren(...clientes.map(item => new Option(item.rotulo, item.id)));
+    const options = clientes.map(item => new Option(item.rotulo, item.id));
+    cliente.replaceChildren(...(options.length ? options : [new Option('Nenhuma empresa disponível', '')]));
     internalTools.classList.toggle('hidden', !context.analista);
     selectClient();
-    if (!clientes.length) chatStatus.textContent = 'Nenhuma empresa está disponível para esta conta.';
   } catch (error) {
-    chatStatus.textContent = 'Não foi possível carregar os períodos. Atualize a página para tentar novamente.';
+    if (revision === sessionRevision) showScopeStatus('Não foi possível carregar as empresas e os períodos. Tente novamente.', true);
   } finally {
     busy = false;
     syncControls();
@@ -448,6 +474,7 @@ function appendMessage(text, author) {
 
 cliente.onchange = selectClient;
 periodo.onchange = selectScope;
+retryContext.onclick = openChat;
 
 document.getElementById('questionForm').onsubmit = async e => {
   e.preventDefault();
