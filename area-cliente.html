@@ -38,6 +38,7 @@ input{width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:12
 .scope select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
 .msg{white-space:pre-wrap;overflow-wrap:anywhere}
 .feedback{color:var(--soft);min-height:1.4em}
+.text-btn{background:none;border:0;color:var(--g);padding:6px 0;cursor:pointer;text-decoration:underline}
 .internal{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
 .internal textarea{min-height:160px;margin-top:12px}
 button:disabled{opacity:.5;cursor:default}
@@ -55,10 +56,31 @@ button:disabled{opacity:.5;cursor:default}
     <h1>Área do Cliente</h1>
     <p class="sub">Acesse os números da sua empresa.</p>
     <form id="loginForm">
-      <input type="email" id="email" placeholder="E-mail" required>
-      <input type="password" id="password" placeholder="Senha" required>
+      <input type="email" id="email" placeholder="E-mail" aria-label="E-mail" autocomplete="username" required>
+      <input type="password" id="password" placeholder="Senha" aria-label="Senha" autocomplete="current-password" required>
       <button type="submit" class="btn">Entrar</button>
+      <button id="forgotPassword" type="button" class="text-btn">Esqueci minha senha</button>
       <p class="feedback" id="loginStatus" role="status"></p>
+    </form>
+    <form id="recoveryRequestForm" class="hidden">
+      <label for="recoveryEmail">E-mail da sua conta</label>
+      <input type="email" id="recoveryEmail" autocomplete="email" required>
+      <button type="submit" class="btn">Enviar link de recuperação</button>
+      <button id="backToLogin" type="button" class="text-btn">Voltar ao login</button>
+      <p class="feedback" id="recoveryRequestStatus" role="status"></p>
+    </form>
+  </div>
+
+  <div class="card hidden" id="resetCard">
+    <h1>Defina uma nova senha</h1>
+    <p class="sub">Use pelo menos 8 caracteres.</p>
+    <form id="resetPasswordForm">
+      <label for="newPassword">Nova senha</label>
+      <input type="password" id="newPassword" autocomplete="new-password" minlength="8" required>
+      <label for="confirmPassword">Confirme a nova senha</label>
+      <input type="password" id="confirmPassword" autocomplete="new-password" minlength="8" required>
+      <button type="submit" class="btn">Salvar nova senha</button>
+      <p class="feedback" id="resetStatus" role="status"></p>
     </form>
   </div>
 
@@ -89,9 +111,24 @@ button:disabled{opacity:.5;cursor:default}
 <script>
 const SUPABASE_URL = 'https://otltdvbkqvamgfgheyxi.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_VpjkyR7t0nIU3qFY-smHIw_50aSaHhM';
+const RECOVERY_REDIRECT = 'https://fusek.com.br/area-cliente.html';
+const RECOVERY_STORAGE_KEY = 'fusek-portal:recovery-user';
+const callback = new URL(window.location.href);
+const callbackHash = new URLSearchParams(callback.hash.slice(1));
+const recoveryCallback = callbackHash.get('type') === 'recovery';
+const recoveryLinkError = callbackHash.has('error_code') || callback.searchParams.has('error_code');
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const loginCard = document.getElementById('loginCard');
+const loginForm = document.getElementById('loginForm');
+const recoveryRequestForm = document.getElementById('recoveryRequestForm');
+const recoveryEmail = document.getElementById('recoveryEmail');
+const recoveryRequestStatus = document.getElementById('recoveryRequestStatus');
+const resetCard = document.getElementById('resetCard');
+const resetPasswordForm = document.getElementById('resetPasswordForm');
+const newPassword = document.getElementById('newPassword');
+const confirmPassword = document.getElementById('confirmPassword');
+const resetStatus = document.getElementById('resetStatus');
 const chatCard = document.getElementById('chatCard');
 const messages = document.getElementById('messages');
 const loginStatus = document.getElementById('loginStatus');
@@ -109,6 +146,25 @@ let clientes = [];
 let lastQuestion = null;
 let busy = false;
 let sessionRevision = 0;
+let recoveryUser = null;
+
+function rememberRecovery(userId) {
+  recoveryUser = userId;
+  try {
+    if (userId) window.sessionStorage.setItem(RECOVERY_STORAGE_KEY, userId);
+    else window.sessionStorage.removeItem(RECOVERY_STORAGE_KEY);
+  } catch {
+    // The recovery form still works when tab storage is unavailable.
+  }
+}
+
+function storedRecoveryUser() {
+  try {
+    return window.sessionStorage.getItem(RECOVERY_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
 
 function syncControls() {
   cliente.disabled = busy || !clientes.length;
@@ -146,11 +202,90 @@ function showLogin(message = '') {
   periodo.replaceChildren();
   selectScope();
   loginStatus.textContent = message;
+  loginForm.classList.remove('hidden');
+  recoveryRequestForm.classList.add('hidden');
+  resetCard.classList.add('hidden');
   loginCard.classList.remove('hidden');
   chatCard.classList.add('hidden');
   logoutBtn.classList.add('hidden');
   internalTools.classList.add('hidden');
 }
+
+function showRecoveryRequest(message = '') {
+  loginForm.classList.add('hidden');
+  recoveryRequestForm.classList.remove('hidden');
+  recoveryEmail.value = document.getElementById('email').value.trim();
+  recoveryRequestStatus.textContent = message;
+  recoveryEmail.focus();
+}
+
+function showPasswordReset(userId) {
+  if (recoveryUser === userId && !resetCard.classList.contains('hidden')) return;
+  rememberRecovery(userId);
+  showLogin();
+  loginCard.classList.add('hidden');
+  resetCard.classList.remove('hidden');
+  resetPasswordForm.reset();
+  resetStatus.textContent = '';
+  newPassword.focus();
+}
+
+document.getElementById('forgotPassword').onclick = () => showRecoveryRequest();
+document.getElementById('backToLogin').onclick = () => showLogin();
+
+recoveryRequestForm.onsubmit = async e => {
+  e.preventDefault();
+  const button = recoveryRequestForm.querySelector('button[type="submit"]');
+  button.disabled = true;
+  recoveryRequestStatus.textContent = 'Solicitando link…';
+  try {
+    const { error } = await sb.auth.resetPasswordForEmail(recoveryEmail.value.trim(), {
+      redirectTo: RECOVERY_REDIRECT
+    });
+    if (error && (error.status === 429 || error.status >= 500)) throw error;
+    recoveryRequestStatus.textContent = 'Se o e-mail puder receber o link, confira a caixa de entrada e o spam.';
+  } catch {
+    recoveryRequestStatus.textContent = 'Não foi possível enviar o link agora. Aguarde e tente novamente.';
+  } finally {
+    button.disabled = false;
+  }
+};
+
+resetPasswordForm.onsubmit = async e => {
+  e.preventDefault();
+  if (!recoveryUser) return;
+  if (newPassword.value.length < 8 || newPassword.value !== confirmPassword.value) {
+    resetStatus.textContent = 'Informe a mesma senha, com pelo menos 8 caracteres, nos dois campos.';
+    return;
+  }
+  const button = resetPasswordForm.querySelector('button[type="submit"]');
+  button.disabled = true;
+  resetStatus.textContent = 'Salvando nova senha…';
+  try {
+    const { data } = await sb.auth.getSession();
+    if (data.session?.user?.id !== recoveryUser) {
+      rememberRecovery(null);
+      showLogin();
+      showRecoveryRequest('O link expirou. Solicite um novo.');
+      return;
+    }
+    const { error } = await sb.auth.updateUser({ password: newPassword.value });
+    if (error) {
+      resetStatus.textContent = 'Não foi possível salvar. Use uma senha diferente da anterior e tente novamente.';
+      return;
+    }
+    resetPasswordForm.reset();
+    rememberRecovery(null);
+    const signOut = await sb.auth.signOut({ scope: 'local' });
+    showLogin(signOut.error
+      ? 'A senha foi atualizada. Recarregue a página para continuar.'
+      : 'Senha atualizada. Entre com a nova senha.');
+  } catch {
+    resetStatus.textContent = 'Falha na conexão. Tente novamente.';
+  } finally {
+    button.disabled = false;
+  }
+};
 
 async function callChat(payload) {
   const revision = sessionRevision;
@@ -180,6 +315,7 @@ async function callChat(payload) {
 }
 
 async function openChat() {
+  if (recoveryUser) return;
   loginCard.classList.add('hidden');
   chatCard.classList.remove('hidden');
   logoutBtn.classList.remove('hidden');
@@ -202,7 +338,7 @@ async function openChat() {
   }
 }
 
-document.getElementById('loginForm').onsubmit = async e => {
+loginForm.onsubmit = async e => {
   e.preventDefault();
   const form = e.currentTarget;
   const button = form.querySelector('button');
@@ -306,12 +442,27 @@ copyBtn.onclick = async () => {
   }
 };
 
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY' && session?.user?.id) showPasswordReset(session.user.id);
+  if (event === 'SIGNED_OUT') {
+    rememberRecovery(null);
+    if (!chatCard.classList.contains('hidden') || !resetCard.classList.contains('hidden')) showLogin();
+  }
+});
+
 sb.auth.getSession().then(({ data }) => {
+  const userId = data.session?.user?.id;
+  if (recoveryUser) return;
+  if (recoveryLinkError || recoveryCallback) {
+    showRecoveryRequest('O link expirou ou é inválido. Solicite um novo.');
+    return;
+  }
+  if (userId && storedRecoveryUser() === userId) {
+    showPasswordReset(userId);
+    return;
+  }
   if (data.session && !busy) return openChat();
 }).catch(() => { loginStatus.textContent = 'Falha na conexão. Tente novamente.'; });
-sb.auth.onAuthStateChange(event => {
-  if (event === 'SIGNED_OUT' && !chatCard.classList.contains('hidden')) showLogin();
-});
 </script>
 </body>
 </html>
