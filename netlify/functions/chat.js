@@ -121,7 +121,7 @@ function validatedConfig() {
   }
 
   for (const [id, client] of Object.entries(config.clientes)) {
-    if (!UUID.test(id) || id !== id.toLowerCase() || !isRecord(client) || !label(client.rotulo) ||
+    if (!UUID.test(id) || id !== id.toLowerCase() || !isRecord(client) ||
         typeof client.catalogo !== 'string' || !Object.hasOwn(config.catalogos, client.catalogo) ||
         !Array.isArray(client.periodos) || client.periodos.length > 100) throw unavailable();
     const periodIds = new Set();
@@ -366,7 +366,7 @@ exports.handler = async event => {
     }, signal);
     const linkedIds = new Set(links.map(row => row.client_id)
       .filter(id => typeof id === 'string' && UUID.test(id)).map(id => id.toLowerCase()));
-    const clients = [...linkedIds].filter(id => Object.hasOwn(config.clientes, id));
+    const clients = [...linkedIds].filter(id => Object.hasOwn(config.clientes, id)).sort();
     if (request.clientId && !clients.includes(request.clientId)) {
       throw new PublicError(404, 'FORA_DO_ESCOPO', 'Empresa ou período indisponível.');
     }
@@ -374,9 +374,13 @@ exports.handler = async event => {
     if (request.action === 'contexto') {
       return json(200, {
         schemaVersion: 1, requestId, analista: analyst,
-        clientes: clients.map(id => {
-          const { rotulo, periodos } = config.clientes[id];
-          return { id, rotulo, periodos: periodos.map(({ id, rotulo, versao }) => ({ id, rotulo, versao })) };
+        clientes: clients.map((id, index) => {
+          const { periodos } = config.clientes[id];
+          return {
+            id,
+            rotulo: clients.length === 1 ? 'Empresa vinculada' : `Empresa ${String(index + 1).padStart(2, '0')}`,
+            periodos: periodos.map(({ id, rotulo, versao }) => ({ id, rotulo, versao }))
+          };
         })
       });
     }

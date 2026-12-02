@@ -60,6 +60,7 @@ input::placeholder{color:var(--soft)}
 .input-row input{margin:0}
 .input-row button{width:auto}
 .scope{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.scope:has(#companyScope.hidden){grid-template-columns:minmax(0,1fr);max-width:420px}
 .scope-feedback{margin:0 0 14px;padding:12px 14px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm)}
 .scope-feedback p{margin:0;color:var(--soft);font-size:14px}
 .scope-feedback .text-btn{margin-top:2px}
@@ -144,7 +145,7 @@ button:disabled{opacity:.5;cursor:default}
     <h1 id="chatTitle">Consulta financeira</h1>
     <p class="sub">Pergunte sobre caixa, resultado ou indicadores do período validado.</p>
     <div class="scope">
-      <div>
+      <div class="hidden" id="companyScope">
         <label for="cliente">Empresa</label>
         <select id="cliente" disabled><option value="">Nenhuma empresa disponível</option></select>
       </div>
@@ -206,6 +207,7 @@ const loginStatus = document.getElementById('loginStatus');
 const chatStatus = document.getElementById('chatStatus');
 const logoutBtn = document.getElementById('logoutBtn');
 const cliente = document.getElementById('cliente');
+const companyScope = document.getElementById('companyScope');
 const periodo = document.getElementById('periodo');
 const pergunta = document.getElementById('pergunta');
 const sendBtn = document.getElementById('sendBtn');
@@ -242,7 +244,8 @@ function storedRecoveryUser() {
 }
 
 function syncControls() {
-  cliente.disabled = busy || !clientes.length;
+  companyScope.classList.toggle('hidden', clientes.length <= 1);
+  cliente.disabled = busy || clientes.length <= 1;
   periodo.disabled = busy || !periodo.value;
   pergunta.disabled = sendBtn.disabled = busy || !periodo.value;
   promptBtn.disabled = busy || !lastQuestion;
@@ -414,7 +417,7 @@ async function openChat() {
     const context = await callChat({ acao: 'contexto' });
     if (!context) return;
     clientes = context.clientes;
-    const options = clientes.map(item => new Option(item.rotulo, item.id));
+    const options = clientes.map((item, index) => new Option(`Empresa ${String(index + 1).padStart(2, '0')}`, item.id));
     cliente.replaceChildren(...(options.length ? options : [new Option('Nenhuma empresa disponível', '')]));
     internalTools.classList.toggle('hidden', !context.analista);
     selectClient();

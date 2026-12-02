@@ -116,6 +116,8 @@ test('restrições e respostas do chat', async t => {
     const requests = setup(t);
     const context = await ask({ acao: 'contexto' });
     assert.deepEqual(context.clientes.map(client => client.id), [CLIENT_A]);
+    assert.equal(context.clientes[0].rotulo, 'Empresa vinculada');
+    assert.doesNotMatch(JSON.stringify(context), /Empresa A|Empresa B/);
     assert.deepEqual(context.clientes[0].periodos.map(period => period.id), [PERIOD_A]);
     assert.equal(context.analista, false);
     const pergunta = 'Saldo de caixa';
@@ -126,6 +128,11 @@ test('restrições e respostas do chat', async t => {
 
   await t.test('conta com dois vínculos precisa escolher o cliente', async t => {
     setup(t, { manyLinks: true });
+    const context = await ask({ acao: 'contexto' });
+    assert.deepEqual(context.clientes.map(client => [client.id, client.rotulo]), [
+      [CLIENT_A, 'Empresa 01'], [CLIENT_B, 'Empresa 02']
+    ]);
+    assert.doesNotMatch(JSON.stringify(context), /Empresa A|Empresa B/);
     const pergunta = 'Saldo de caixa';
     assert.equal((await ask({ pergunta, periodId: PERIOD_A })).status, 400);
     assert.equal((await ask({ pergunta, clientId: CLIENT_A, periodId: PERIOD_A })).status, 'suficiente');
