@@ -22,7 +22,7 @@ body{margin:0;font-family:"Sora",sans-serif;background:var(--bg);color:var(--ink
 .card{background:var(--card);border-radius:var(--r-lg);padding:32px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -12px rgba(0,0,0,.12)}
 h1{font-size:28px;font-weight:600;margin:0 0 8px}
 .sub{color:var(--soft);margin-bottom:28px}
-input,button{font-family:inherit;font-size:15px}
+input,button,select,textarea{font-family:inherit;font-size:15px}
 input{width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
 .btn{width:100%;padding:14px;background:var(--g);color:#fff;border:none;border-radius:999px;font-weight:500;cursor:pointer}
 .btn:hover{background:var(--g2)}
@@ -34,13 +34,20 @@ input{width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:12
 .input-row{display:flex;gap:8px}
 .input-row input{margin:0}
 .input-row button{width:auto;padding:0 24px}
+.scope{display:grid;gap:8px;margin-bottom:16px}
+.scope select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere}
+.feedback{color:var(--soft);min-height:1.4em}
+.internal{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+.internal textarea{min-height:160px;margin-top:12px}
+button:disabled{opacity:.5;cursor:default}
 .hidden{display:none}
 </style>
 </head>
 <body>
 <header class="header">
   <div class="brand">Fušek</div>
-  <button class="logout" id="logoutBtn" onclick="logout()">Sair</button>
+  <button class="logout hidden" id="logoutBtn" type="button">Sair</button>
 </header>
 
 <div class="container">
@@ -51,16 +58,29 @@ input{width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:12
       <input type="email" id="email" placeholder="E-mail" required>
       <input type="password" id="password" placeholder="Senha" required>
       <button type="submit" class="btn">Entrar</button>
+      <p class="feedback" id="loginStatus" role="status"></p>
     </form>
   </div>
 
   <div class="card hidden" id="chatCard">
     <h1>Consulta</h1>
     <p class="sub">Pergunte sobre caixa, resultado ou indicadores do período validado.</p>
-    <div class="messages" id="messages"></div>
-    <div class="input-row">
-      <input type="text" id="pergunta" placeholder="Ex: Qual foi a margem bruta em outubro?">
-      <button class="btn" onclick="enviar()">Enviar</button>
+    <div class="scope">
+      <label for="cliente">Empresa</label>
+      <select id="cliente" disabled></select>
+      <label for="periodo">Período</label>
+      <select id="periodo" disabled></select>
+    </div>
+    <div class="messages" id="messages" role="log"></div>
+    <form class="input-row" id="questionForm">
+      <input type="text" id="pergunta" aria-label="Pergunta" placeholder="Ex: Qual foi a margem bruta?" maxlength="1200" required disabled>
+      <button class="btn" id="sendBtn" type="submit" disabled>Enviar</button>
+    </form>
+    <p class="feedback" id="chatStatus" role="status"></p>
+    <div class="internal hidden" id="internalTools">
+      <button class="logout" id="promptBtn" type="button" disabled>Gerar prompt interno</button>
+      <button class="logout hidden" id="copyBtn" type="button">Copiar prompt</button>
+      <textarea class="hidden" id="promptText" aria-label="Prompt para análise interna" readonly></textarea>
     </div>
   </div>
 </div>
@@ -74,74 +94,223 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const loginCard = document.getElementById('loginCard');
 const chatCard = document.getElementById('chatCard');
 const messages = document.getElementById('messages');
+const loginStatus = document.getElementById('loginStatus');
+const chatStatus = document.getElementById('chatStatus');
+const logoutBtn = document.getElementById('logoutBtn');
+const cliente = document.getElementById('cliente');
+const periodo = document.getElementById('periodo');
+const pergunta = document.getElementById('pergunta');
+const sendBtn = document.getElementById('sendBtn');
+const internalTools = document.getElementById('internalTools');
+const promptBtn = document.getElementById('promptBtn');
+const copyBtn = document.getElementById('copyBtn');
+const promptText = document.getElementById('promptText');
+let clientes = [];
+let lastQuestion = null;
+let busy = false;
+let sessionRevision = 0;
 
-document.getElementById('loginForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const email = document.getElementById('email').value;
-  const password = document.getElementById('password').value;
-  const btn = e.target.querySelector('button');
-  btn.disabled = true;
-  btn.textContent = 'Entrando…';
-  try {
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) {
-      alert('Erro: ' + error.message);
-      console.error(error);
-    } else {
-      loginCard.classList.add('hidden');
-      chatCard.classList.remove('hidden');
-    }
-  } catch (err) {
-    alert('Falha na conexão: ' + err.message);
-    console.error(err);
-  }
-  btn.disabled = false;
-  btn.textContent = 'Entrar';
-};
-
-async function logout() {
-  await sb.auth.signOut();
-  location.reload();
+function syncControls() {
+  cliente.disabled = busy || !clientes.length;
+  periodo.disabled = busy || !periodo.options.length;
+  pergunta.disabled = sendBtn.disabled = busy || !periodo.value;
+  promptBtn.disabled = busy || !lastQuestion;
+  logoutBtn.disabled = busy;
 }
 
-async function enviar() {
-  const input = document.getElementById('pergunta');
-  const pergunta = input.value.trim();
-  if (!pergunta) return;
-  input.value = '';
+function clearPrompt() {
+  lastQuestion = null;
+  promptText.value = '';
+  promptText.classList.add('hidden');
+  copyBtn.classList.add('hidden');
+}
 
-  const userMsg = document.createElement('div');
-  userMsg.className = 'msg user';
-  userMsg.textContent = pergunta;
-  messages.appendChild(userMsg);
+function selectScope() {
+  messages.replaceChildren();
+  pergunta.value = '';
+  clearPrompt();
+  chatStatus.textContent = periodo.value ? '' : 'Nenhum período aprovado está disponível.';
+  syncControls();
+}
 
-  const session = await sb.auth.getSession();
-  const token = session.data.session?.access_token;
+function selectClient() {
+  const selected = clientes.find(item => item.id === cliente.value);
+  periodo.replaceChildren(...(selected?.periodos || []).map(item => new Option(item.rotulo, item.id)));
+  selectScope();
+}
 
-  const periodId = '22222222-2222-2222-2222-222222222222';
+function showLogin(message = '') {
+  sessionRevision++;
+  clientes = [];
+  cliente.replaceChildren();
+  periodo.replaceChildren();
+  selectScope();
+  loginStatus.textContent = message;
+  loginCard.classList.remove('hidden');
+  chatCard.classList.add('hidden');
+  logoutBtn.classList.add('hidden');
+  internalTools.classList.add('hidden');
+}
 
+async function callChat(payload) {
+  const revision = sessionRevision;
+  const { data } = await sb.auth.getSession();
+  if (revision !== sessionRevision) return null;
+  const token = data.session?.access_token;
+  if (!token) {
+    showLogin('Sua sessão expirou. Entre novamente.');
+    return null;
+  }
   const res = await fetch('/.netlify/functions/chat', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    },
-    body: JSON.stringify({ pergunta, periodId })
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(12000)
   });
+  if (revision !== sessionRevision) return null;
+  if (res.status === 401) {
+    showLogin('Sua sessão expirou. Entre novamente.');
+    return null;
+  }
   const json = await res.json();
+  if (revision !== sessionRevision) return null;
+  if (!res.ok) throw new Error(json.error?.message || 'A consulta está temporariamente indisponível.');
+  return json;
+}
 
-  const aiMsg = document.createElement('div');
-  aiMsg.className = 'msg ai';
-  aiMsg.textContent = json.resposta || 'Erro ao consultar.';
-  messages.appendChild(aiMsg);
+async function openChat() {
+  loginCard.classList.add('hidden');
+  chatCard.classList.remove('hidden');
+  logoutBtn.classList.remove('hidden');
+  chatStatus.textContent = 'Carregando períodos…';
+  busy = true;
+  syncControls();
+  try {
+    const context = await callChat({ acao: 'contexto' });
+    if (!context) return;
+    clientes = context.clientes;
+    cliente.replaceChildren(...clientes.map(item => new Option(item.rotulo, item.id)));
+    internalTools.classList.toggle('hidden', !context.analista);
+    selectClient();
+    if (!clientes.length) chatStatus.textContent = 'Nenhuma empresa está disponível para esta conta.';
+  } catch (error) {
+    chatStatus.textContent = 'Não foi possível carregar os períodos. Atualize a página para tentar novamente.';
+  } finally {
+    busy = false;
+    syncControls();
+  }
+}
+
+document.getElementById('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const button = form.querySelector('button');
+  button.disabled = true;
+  loginStatus.textContent = 'Entrando…';
+  try {
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) {
+      loginStatus.textContent = 'Não foi possível entrar. Verifique o e-mail e a senha.';
+      return;
+    }
+    form.reset();
+    await openChat();
+  } catch {
+    loginStatus.textContent = 'Falha na conexão. Tente novamente.';
+  } finally {
+    button.disabled = false;
+  }
+};
+
+logoutBtn.onclick = async () => {
+  busy = true;
+  syncControls();
+  try {
+    const { error } = await sb.auth.signOut({ scope: 'local' });
+    if (error) throw error;
+    showLogin();
+  } catch {
+    chatStatus.textContent = 'Não foi possível encerrar a sessão. Tente novamente.';
+  } finally {
+    busy = false;
+    syncControls();
+  }
+};
+
+function appendMessage(text, author) {
+  const message = document.createElement('div');
+  message.className = 'msg ' + author;
+  message.textContent = text;
+  messages.appendChild(message);
   messages.scrollTop = messages.scrollHeight;
 }
 
-sb.auth.getSession().then(({ data }) => {
-  if (data.session) {
-    loginCard.classList.add('hidden');
-    chatCard.classList.remove('hidden');
+cliente.onchange = selectClient;
+periodo.onchange = selectScope;
+
+document.getElementById('questionForm').onsubmit = async e => {
+  e.preventDefault();
+  if (busy || !pergunta.value.trim() || !periodo.value) return;
+  const question = { pergunta: pergunta.value.trim(), periodId: periodo.value, clientId: cliente.value };
+  clearPrompt();
+  busy = true;
+  syncControls();
+  chatStatus.textContent = 'Consultando o fechamento…';
+  try {
+    const data = await callChat(question);
+    if (!data) return;
+    appendMessage(question.pergunta, 'user');
+    appendMessage(data.resposta, 'ai');
+    lastQuestion = { ...question, versaoEsperada: data.periodo.versao };
+    pergunta.value = '';
+    chatStatus.textContent = '';
+  } catch {
+    chatStatus.textContent = 'Não foi possível consultar o fechamento. Tente novamente.';
+  } finally {
+    busy = false;
+    syncControls();
   }
+};
+
+promptBtn.onclick = async () => {
+  if (busy || !lastQuestion) return;
+  busy = true;
+  syncControls();
+  chatStatus.textContent = 'Gerando prompt interno…';
+  try {
+    const data = await callChat({ ...lastQuestion, acao: 'prompt' });
+    if (!data) return;
+    promptText.value = data.promptAnalista;
+    promptText.classList.remove('hidden');
+    copyBtn.classList.remove('hidden');
+    chatStatus.textContent = 'Prompt interno pronto.';
+  } catch (error) {
+    chatStatus.textContent = error.message.startsWith('O fechamento mudou.')
+      ? error.message : 'Não foi possível gerar o prompt interno.';
+  } finally {
+    busy = false;
+    syncControls();
+  }
+};
+
+copyBtn.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(promptText.value);
+    chatStatus.textContent = 'Prompt copiado.';
+  } catch {
+    promptText.select();
+    chatStatus.textContent = 'Selecione e copie o texto do prompt.';
+  }
+};
+
+sb.auth.getSession().then(({ data }) => {
+  if (data.session && !busy) return openChat();
+}).catch(() => { loginStatus.textContent = 'Falha na conexão. Tente novamente.'; });
+sb.auth.onAuthStateChange(event => {
+  if (event === 'SIGNED_OUT' && !chatCard.classList.contains('hidden')) showLogin();
 });
 </script>
 </body>
