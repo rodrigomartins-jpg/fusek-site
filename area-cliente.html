@@ -4,60 +4,113 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Área do Cliente | Fušek</title>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/webp" href="/assets/area-cliente/fusek-simbolo.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --g:#353E47; --g2:#262C32;
-  --y:#F5D319; --oc:#A78E10;
+  --y:#F5D319; --ocink:#735F0C;
   --bg:#F4F5F6; --card:#FFFFFF; --line:#E2E5E8;
-  --ink:#353E47; --soft:#5E6872;
-  --r-lg:24px; --r-md:18px;
+  --ink:#353E47; --soft:#5E6872; --mute:#AEB6BE;
+  --r-lg:24px; --r-sm:12px;
+  --wrap:1120px; --gut:clamp(16px,4vw,40px);
+  --shadow:0 1px 2px rgba(38,44,50,.04),0 12px 32px -12px rgba(38,44,50,.14);
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:"Sora",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
-.header{padding:20px 40px;display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:1px solid var(--line)}
-.brand{font-weight:600;font-size:18px}
-.logout{background:none;border:1px solid var(--line);padding:8px 16px;border-radius:999px;cursor:pointer;font-size:14px}
-.container{max-width:720px;margin:40px auto;padding:0 20px}
-.card{background:var(--card);border-radius:var(--r-lg);padding:32px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -12px rgba(0,0,0,.12)}
-h1{font-size:28px;font-weight:600;margin:0 0 8px}
-.sub{color:var(--soft);margin-bottom:28px}
-input,button,select,textarea{font-family:inherit;font-size:15px}
-input{width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
-.btn{width:100%;padding:14px;background:var(--g);color:#fff;border:none;border-radius:999px;font-weight:500;cursor:pointer}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;font:400 16px/1.6 "Sora","Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{display:block;max-width:100%}
+:focus-visible{outline:2px solid var(--ocink);outline-offset:3px}
+.wrap{width:min(var(--wrap),100% - 2 * var(--gut));margin-inline:auto}
+.header{padding-block:16px}
+.nav{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px 8px clamp(14px,2.5vw,24px);background:#F7F7F7;border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow)}
+.brand{display:block;flex:none}
+.brand img{width:132px;height:auto}
+.nav-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
+.nav-link,.logout{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:6px 15px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-size:13px;font-weight:500;text-decoration:none;cursor:pointer}
+.nav-link:hover,.logout:hover{border-color:#B7BEC5}
+.container{flex:1;display:grid;align-content:center;padding-block:clamp(24px,6vw,76px)}
+.portal-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:min(100%,960px);margin-inline:auto;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
+.portal-brand{position:relative;isolation:isolate;min-height:430px;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(32px,5vw,60px);overflow:hidden;background:var(--g);color:#fff}
+.portal-brand img{position:absolute;z-index:-1;top:-68px;right:-100px;width:420px;height:auto;max-width:none;opacity:.85;pointer-events:none}
+.portal-brand p{max-width:12ch;margin:0;font-size:clamp(30px,3.4vw,46px);line-height:1.08;font-weight:600;letter-spacing:-.035em;text-wrap:balance}
+.portal-brand p::before{display:block;width:42px;height:3px;margin-bottom:22px;background:var(--y);content:""}
+.card{min-width:0;padding:clamp(28px,5vw,56px)}
+.auth-card{align-self:center}
+.portal-shell:has(#chatCard:not(.hidden)){display:block}
+.portal-shell:has(#chatCard:not(.hidden)) .portal-brand{display:none}
+h1{font-size:clamp(29px,4vw,38px);line-height:1.12;letter-spacing:-.028em;font-weight:600;margin:0 0 10px}
+.sub{color:var(--soft);font-size:15px;margin:0 0 26px}
+input,button,select,textarea{font:inherit;color:inherit}
+label{display:block;margin:0 0 5px;font-size:13px;font-weight:600}
+input,select,textarea{width:100%;min-width:0;padding:11px 14px;border:1px solid #C7CDD3;border-radius:var(--r-sm);background:var(--card);font-size:15px}
+input,select{min-height:48px}
+input{margin-bottom:15px}
+input::placeholder{color:var(--soft)}
+.btn{width:100%;min-height:50px;padding:10px 22px;background:var(--g);color:#fff;border:1px solid transparent;border-radius:999px;font-size:15px;font-weight:600;cursor:pointer}
 .btn:hover{background:var(--g2)}
-.chat{margin-top:32px}
-.messages{min-height:200px;max-height:400px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px;background:#fafafa}
-.msg{margin-bottom:12px;padding:10px 14px;border-radius:12px;max-width:80%}
-.msg.user{background:#e8f0fe;margin-left:auto}
+.messages{min-height:180px;max-height:420px;overflow-y:auto;border:1px solid var(--line);border-radius:var(--r-sm);padding:16px;margin-bottom:14px;background:var(--bg)}
+.msg{margin-bottom:12px;padding:10px 14px;border-radius:var(--r-sm);max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.user{background:#FCF6D7;border:1px solid #EDDA81;margin-left:auto}
 .msg.ai{background:#fff;border:1px solid var(--line)}
-.input-row{display:flex;gap:8px}
+.input-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .input-row input{margin:0}
-.input-row button{width:auto;padding:0 24px}
-.scope{display:grid;gap:8px;margin-bottom:16px}
-.scope select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
-.msg{white-space:pre-wrap;overflow-wrap:anywhere}
-.feedback{color:var(--soft);min-height:1.4em}
-.text-btn{background:none;border:0;color:var(--g);padding:6px 0;cursor:pointer;text-decoration:underline}
+.input-row button{width:auto}
+.scope{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.feedback{color:var(--soft);font-size:14px;margin:10px 0 0}
+.feedback:empty{margin:0}
+.text-btn{display:block;background:none;border:0;color:var(--ocink);min-height:40px;padding:8px 0;margin:6px 0 0;font-size:13px;font-weight:600;cursor:pointer;text-underline-offset:3px;text-decoration:underline}
 .internal{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
 .internal textarea{min-height:160px;margin-top:12px}
 button:disabled{opacity:.5;cursor:default}
+.footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-block:18px;color:var(--soft);font-size:12px}
+.footer a{text-underline-offset:3px}
+@media(max-width:660px){
+  .portal-shell{grid-template-columns:1fr}
+  .portal-brand{min-height:0;padding:24px}
+  .portal-brand img{width:240px;top:-96px;right:-88px;opacity:.35}
+  .portal-brand p{max-width:24ch;font-size:23px}
+  .portal-brand p::before{width:30px;margin-bottom:12px}
+  .brand img{width:104px}
+  .nav-link,.logout{padding-inline:10px}
+  .scope{grid-template-columns:1fr}
+}
+@media(max-width:360px){
+  .nav{border-radius:20px}
+  .input-row{grid-template-columns:1fr}
+}
 .hidden{display:none}
 </style>
 </head>
 <body>
 <header class="header">
-  <div class="brand">Fušek</div>
-  <button class="logout hidden" id="logoutBtn" type="button">Sair</button>
+  <nav class="nav wrap" aria-label="Área do Cliente">
+    <a class="brand" href="/" aria-label="Fušek, início">
+      <img src="/assets/area-cliente/fusek-logo.webp" width="1600" height="471" alt="Fušek">
+    </a>
+    <div class="nav-actions">
+      <a class="nav-link" href="/">Voltar ao site</a>
+      <button class="logout hidden" id="logoutBtn" type="button">Sair</button>
+    </div>
+  </nav>
 </header>
 
-<div class="container">
-  <div class="card" id="loginCard">
-    <h1>Área do Cliente</h1>
+<main class="container wrap">
+  <div class="portal-shell">
+  <div class="portal-brand">
+    <img src="/assets/area-cliente/fusek-simbolo.webp" width="1536" height="1536" alt="">
+    <p>Entender os números muda o jeito de crescer.</p>
+  </div>
+  <section class="card auth-card" id="loginCard" aria-labelledby="loginTitle">
+    <h1 id="loginTitle">Área do Cliente</h1>
     <p class="sub">Acesse os números da sua empresa.</p>
     <form id="loginForm">
-      <input type="email" id="email" placeholder="E-mail" aria-label="E-mail" autocomplete="username" required>
-      <input type="password" id="password" placeholder="Senha" aria-label="Senha" autocomplete="current-password" required>
+      <label for="email">E-mail</label>
+      <input type="email" id="email" autocomplete="username" required>
+      <label for="password">Senha</label>
+      <input type="password" id="password" autocomplete="current-password" required>
       <button type="submit" class="btn">Entrar</button>
       <button id="forgotPassword" type="button" class="text-btn">Esqueci minha senha</button>
       <p class="feedback" id="loginStatus" role="status"></p>
@@ -69,10 +122,10 @@ button:disabled{opacity:.5;cursor:default}
       <button id="backToLogin" type="button" class="text-btn">Voltar ao login</button>
       <p class="feedback" id="recoveryRequestStatus" role="status"></p>
     </form>
-  </div>
+  </section>
 
-  <div class="card hidden" id="resetCard">
-    <h1>Defina uma nova senha</h1>
+  <section class="card auth-card hidden" id="resetCard" aria-labelledby="resetTitle">
+    <h1 id="resetTitle">Defina uma nova senha</h1>
     <p class="sub">Use pelo menos 8 caracteres.</p>
     <form id="resetPasswordForm">
       <label for="newPassword">Nova senha</label>
@@ -82,16 +135,20 @@ button:disabled{opacity:.5;cursor:default}
       <button type="submit" class="btn">Salvar nova senha</button>
       <p class="feedback" id="resetStatus" role="status"></p>
     </form>
-  </div>
+  </section>
 
-  <div class="card hidden" id="chatCard">
-    <h1>Consulta</h1>
+  <section class="card hidden" id="chatCard" aria-labelledby="chatTitle">
+    <h1 id="chatTitle">Consulta financeira</h1>
     <p class="sub">Pergunte sobre caixa, resultado ou indicadores do período validado.</p>
     <div class="scope">
-      <label for="cliente">Empresa</label>
-      <select id="cliente" disabled></select>
-      <label for="periodo">Período</label>
-      <select id="periodo" disabled></select>
+      <div>
+        <label for="cliente">Empresa</label>
+        <select id="cliente" disabled></select>
+      </div>
+      <div>
+        <label for="periodo">Período</label>
+        <select id="periodo" disabled></select>
+      </div>
     </div>
     <div class="messages" id="messages" role="log"></div>
     <form class="input-row" id="questionForm">
@@ -104,8 +161,13 @@ button:disabled{opacity:.5;cursor:default}
       <button class="logout hidden" id="copyBtn" type="button">Copiar prompt</button>
       <textarea class="hidden" id="promptText" aria-label="Prompt para análise interna" readonly></textarea>
     </div>
+  </section>
   </div>
-</div>
+</main>
+<footer class="footer wrap">
+  <span>Fušek Consultoria Empresarial</span>
+  <a href="/privacidade/">Privacidade</a>
+</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
