@@ -3,3 +3,13 @@
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# Área do Cliente: noindex também por cabeçalho (reforça a meta tag; não bloquear no robots.txt)
+/area-cliente
+  X-Robots-Tag: noindex, follow
+/area-cliente.html
+  X-Robots-Tag: noindex, follow
+
+# PDF idêntico (mesmo MD5) servido em duas URLs: a da pasta do artigo é a canônica
+/A_Armadilha_do_Crescimento.pdf
+  Link: <https://fusek.com.br/insights/armadilha-do-crescimento/A_Armadilha_do_Crescimento_Fusek.pdf>; rel="canonical"

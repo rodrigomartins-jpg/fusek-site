@@ -2,3 +2,21 @@
 /news   /?utm_source=instagram&utm_medium=bio&utm_campaign=news#news   302
 /ig     /?utm_source=instagram&utm_medium=bio&utm_campaign=perfil          302
 /armadilha   https://fusek.activehosted.com/f/3?utm_source=instagram&utm_medium=bio&utm_campaign=armadilha   302
+
+# URLs canônicas: uma única forma indexável por página (CDG-40, indexação)
+# /index.html e /<pasta>/index.html respondiam 200 e duplicavam a URL com barra final.
+/index.html                                          /                                          301!
+/insights/index.html                                 /insights/                                 301!
+/insights/armadilha-do-crescimento/index.html        /insights/armadilha-do-crescimento/        301!
+/insights/prazo-de-recebimento-4-dias/index.html     /insights/prazo-de-recebimento-4-dias/     301!
+/insights/cfo-as-a-service/index.html                /insights/cfo-as-a-service/                301!
+/insights/split-payment-capital-de-giro/index.html   /insights/split-payment-capital-de-giro/   301!
+/insights/necessidade-de-capital-de-giro/index.html  /insights/necessidade-de-capital-de-giro/  301!
+/insights/giro-de-estoque/index.html                 /insights/giro-de-estoque/                 301!
+/curva/index.html                                    /curva/                                    301!
+/privacidade/index.html                              /privacidade/                              301!
+# Área do Cliente: forma limpa, sem a duplicata .html (a página segue noindex)
+/area-cliente.html                                   /area-cliente                              301!
+
+# Domínio padrão do Netlify espelhava o site inteiro com 200; aponta para o domínio principal
+https://celadon-queijadas-bbc5fc.netlify.app/*       https://fusek.com.br/:splat                301!
