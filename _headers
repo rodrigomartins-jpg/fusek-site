@@ -9,7 +9,3 @@
   X-Robots-Tag: noindex, follow
 /area-cliente.html
   X-Robots-Tag: noindex, follow
-
-# PDF idêntico (mesmo MD5) servido em duas URLs: a da pasta do artigo é a canônica
-/A_Armadilha_do_Crescimento.pdf
-  Link: <https://fusek.com.br/insights/armadilha-do-crescimento/A_Armadilha_do_Crescimento_Fusek.pdf>; rel="canonical"

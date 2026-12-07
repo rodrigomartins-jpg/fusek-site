@@ -72,9 +72,23 @@ test('_redirects: regras válidas e cada /index.html tem destino canônico no si
   }
 });
 
-test('_headers: PDF duplicado aponta canonical para a URL do artigo, e ambos existem com o mesmo conteúdo', () => {
+test('_headers: Área do Cliente tem noindex por cabeçalho; não há noindex global nem canonical de PDF', () => {
   const h = read('_headers');
-  assert.match(h, /\/A_Armadilha_do_Crescimento\.pdf\n\s+Link: <https:\/\/fusek\.com\.br\/insights\/armadilha-do-crescimento\/A_Armadilha_do_Crescimento_Fusek\.pdf>; rel="canonical"/);
-  assert.ok(fs.existsSync(path.join(root, 'insights/armadilha-do-crescimento/A_Armadilha_do_Crescimento_Fusek.pdf')));
+  assert.match(h, /\/area-cliente\n\s+X-Robots-Tag: noindex, follow/);
+  assert.match(h, /\/area-cliente\.html\n\s+X-Robots-Tag: noindex, follow/);
+  assert.doesNotMatch(h, /A_Armadilha_do_Crescimento\.pdf/);
+  assert.doesNotMatch(h, /rel="canonical"/);
   assert.ok(!/X-Robots-Tag:[^\n]*noindex[^\n]*\n\n?\/\*/.test(h));
+});
+
+test('_redirects: /fluxo-caixa, /area-cliente.html e o domínio netlify.app apontam para o canônico', () => {
+  const rules = read('_redirects').split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.trim().split(/\s+/));
+  const byFrom = Object.fromEntries(rules.map((r) => [r[0], r]));
+  assert.deepStrictEqual(byFrom['/fluxo-caixa'].slice(1, 3), ['/', '301!']);
+  assert.deepStrictEqual(byFrom['/fluxo-caixa/'].slice(1, 3), ['/', '301!']);
+  assert.deepStrictEqual(byFrom['/area-cliente.html'].slice(1, 3), ['/area-cliente', '301!']);
+  const netlify = byFrom['https://celadon-queijadas-bbc5fc.netlify.app/*'];
+  assert.ok(netlify, 'sem redirect do domínio netlify.app');
+  assert.strictEqual(netlify[1], 'https://fusek.com.br/:splat');
+  assert.strictEqual(netlify[2], '301!');
 });

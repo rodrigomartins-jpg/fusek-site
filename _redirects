@@ -18,5 +18,9 @@
 # Área do Cliente: forma limpa, sem a duplicata .html (a página segue noindex)
 /area-cliente.html                                   /area-cliente                              301!
 
+# URL antiga do site de fluxo de caixa (GSC ainda registrava 403; hoje 404)
+/fluxo-caixa                                          /                                          301!
+/fluxo-caixa/                                         /                                          301!
+
 # Domínio padrão do Netlify espelhava o site inteiro com 200; aponta para o domínio principal
 https://celadon-queijadas-bbc5fc.netlify.app/*       https://fusek.com.br/:splat                301!
