@@ -161,6 +161,11 @@ th{background:#394048}
 .icard h3{font-family:var(--serif);font-weight:600;font-size:22px;line-height:1.25;margin:10px 0 10px;color:#394048}
 .icard p{margin:0 0 18px;color:#5A646E;font-size:15.5px;line-height:1.55}
 .icard .more{margin-top:auto;align-self:flex-start}
+.js .igrid .icard-extra{display:none}
+.js .igrid.aberto .icard-extra{display:flex}
+.ver-todos{display:flex;justify-content:center;margin-top:36px}
+.btn-ver-todos{font-family:"Sora","Helvetica Neue",Arial,sans-serif;font-weight:600;font-size:14px;background:#353E47;color:#fff;border:0;border-radius:999px;min-height:44px;padding:0 24px;cursor:pointer;transition:background .2s}
+.btn-ver-todos:hover{background:#4a5560}
 @media (max-width:1000px){.igrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.igrid{grid-template-columns:1fr}}
 </style>
@@ -204,6 +209,7 @@ th{background:#394048}
 .priv .in{max-width:1180px;margin:0 auto;padding:0 0 96px}
 .priv .in>*{max-width:760px}
 </style>
+<script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
 <header class="fz-h"><div class="fz-wrap"><div class="fz-nav"><a class="fz-brand" href="https://fusek.com.br/" aria-label="Fušek, início"></a><nav class="fz-links" aria-label="Principal"><a class="" href="https://fusek.com.br/#frentes">Frentes</a><a class="opt" href="https://fusek.com.br/#valor">Geração de valor</a><a class="" href="https://fusek.com.br/#metodo">Como trabalhamos</a><a class="" href="https://fusek.com.br/#entregas">Entregas</a><a class="" href="https://fusek.com.br/#casos">Casos</a><a class="opt" href="https://fusek.com.br/#quem">Quem conduz</a><a class="on" href="https://fusek.com.br/insights/">Insights</a></nav><div class="fz-cta"><a class="fz-wa" data-cta="whatsapp" data-location="header" href="https://wa.me/5511918985095?text=Ol%C3%A1%2C%20vim%20pelo%20site%20da%20Fu%C5%A1ek.%20Gostaria%20de%20conversar." target="_blank" rel="noopener" aria-label="Falar no WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3.7.3 1.2.5 1.7.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3zM12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2z"/></svg></a><a class="fz-btn" data-cta="formulario" data-location="header" href="https://fusek.com.br/#contato">Agendar conversa</a><button class="fz-menu" id="fzMenu" aria-expanded="false" aria-controls="fzMM" aria-label="Abrir menu"><span></span><span></span><span></span></button></div></div><nav class="fz-mm" id="fzMM" aria-label="Menu"><a href="https://fusek.com.br/#frentes">Frentes</a><a href="https://fusek.com.br/#valor">Geração de valor</a><a href="https://fusek.com.br/#metodo">Como trabalhamos</a><a href="https://fusek.com.br/#entregas">Entregas</a><a href="https://fusek.com.br/#casos">Casos</a><a href="https://fusek.com.br/#quem">Quem conduz</a><a href="https://fusek.com.br/insights/">Insights</a><a href="https://fusek.com.br/#contato">Contato</a></nav></div></header>
@@ -214,34 +220,56 @@ th{background:#394048}
 </div></section>
 <section class="hub"><div class="in">
 <div class="trilhas"><span>Caixa</span><span>Margem</span><span>Decisão</span><span>Comex</span></div>
-<div class="igrid">
+<div class="igrid" id="igrid">
+<a class="icard" href="https://fusek.com.br/insights/politica-de-credito-clientes-b2b/">
+  <div class="ph"><img src="/insights/politica-de-credito-clientes-b2b/capa-politica-de-credito.webp" alt="Diretora comercial e analista de crédito revisam um pedido no escritório de uma distribuidora" width="2048" height="1152" decoding="async"></div>
+  <div class="body"><div class="meta">CAIXA · 9 dez 2026</div><h3>Quando vale a pena vender a prazo para um cliente B2B?</h3><p>Numa venda de R$ 100 mil, 60 dias de prazo destroem R$ 1.182 de valor. Veja quanto prazo e risco a margem suporta.</p><span class="more">Ler o insight →</span></div>
+</a>
+<a class="icard" href="https://fusek.com.br/insights/custo-efetivo-total-credito-empresarial/">
+  <div class="ph"><img src="/insights/custo-efetivo-total-credito-empresarial/capa-custo-efetivo-total.webp" alt="Empresário lê uma proposta de crédito bancário com calculadora sobre a mesa" width="2048" height="1152" decoding="async"></div>
+  <div class="body"><div class="meta">DÍVIDA · 9 dez 2026</div><h3>Por que a menor taxa de juros pode dar o empréstimo mais caro?</h3><p>A proposta de 1,20% ao mês custou R$ 5.063 a mais que a de 1,42%. Veja como comparar crédito pelo valor líquido.</p><span class="more">Ler o insight →</span></div>
+</a>
+<a class="icard" href="https://fusek.com.br/insights/fluxo-de-caixa-projetado/">
+  <div class="ph"><img src="/insights/fluxo-de-caixa-projetado/capa-fluxo-de-caixa-projetado.webp" alt="Gerente financeiro observa a operação de um armazém industrial com a programação de caixa nas mãos" width="2048" height="1152" decoding="async"></div>
+  <div class="body"><div class="meta">CAIXA · 9 dez 2026</div><h3>Em que dia o caixa da sua empresa vai faltar?</h3><p>O mês fecha com R$ 470 mil e o caixa fica negativo no dia 10. Veja como projetar o caixa por data.</p><span class="more">Ler o insight →</span></div>
+</a>
+<a class="icard" href="https://fusek.com.br/insights/rentabilidade-por-cliente-custo-de-servir/">
+  <div class="ph"><img src="/insights/rentabilidade-por-cliente-custo-de-servir/capa-custo-de-servir.webp" alt="Supervisor de logística confere uma entrega fracionada na doca de um centro de distribuição" width="2048" height="1152" decoding="async"></div>
+  <div class="body"><div class="meta">MARGEM · 9 dez 2026</div><h3>Seu maior cliente é o que mais dá lucro?</h3><p>O cliente de R$ 400 mil por mês deixa R$ 8 mil. Veja como calcular a margem real de cada cliente.</p><span class="more">Ler o insight →</span></div>
+</a>
+<a class="icard" href="https://fusek.com.br/insights/risco-sacado-dependencia-bancaria/">
+  <div class="ph"><img src="/insights/risco-sacado-dependencia-bancaria/capa-risco-sacado.webp" alt="Recebimento de mercadorias de um fornecedor na doca de um centro de distribuição de varejo" width="2048" height="1152" decoding="async"></div>
+  <div class="body"><div class="meta">DÍVIDA · 9 dez 2026</div><h3>Como reduzir a dependência bancária no capital de giro?</h3><p>Crescer 20% sem ajustar prazos quase triplica a dívida de curto prazo. Veja o que muda com prazos e risco sacado.</p><span class="more">Ler o insight →</span></div>
+</a>
 <a class="icard" href="https://fusek.com.br/insights/giro-de-estoque/">
   <div class="ph"><img src="/insights/giro-de-estoque/capa-giro-de-estoque.webp" alt="Profissional conferindo estoques em armazém com tablet" width="2048" height="1143" decoding="async"></div>
   <div class="body"><div class="meta">ESTOQUES · 4 dez 2026</div><h3>Qual é o giro de estoque certo para a sua empresa?</h3><p>O giro médio esconde famílias que imobilizam capital. Uma distribuidora de R$ 30 milhões pode liberar R$ 500 mil ao ajustar uma delas.</p><span class="more">Ler o insight →</span></div>
 </a>
-<a class="icard" href="https://fusek.com.br/insights/necessidade-de-capital-de-giro/">
+<a class="icard icard-extra" href="https://fusek.com.br/insights/necessidade-de-capital-de-giro/">
   <div class="ph"><img src="/insights/necessidade-de-capital-de-giro/capa-capital-de-giro.webp" alt="Executiva observando gráficos de crescimento" width="480" height="268" decoding="async"></div>
   <div class="body"><div class="meta">CAPITAL DE GIRO · 4 dez 2026</div><h3>Por que a empresa que cresce precisa de mais capital de giro?</h3><p>Crescer 30% exige R$ 1,56 milhão em capital de giro adicional. Entenda o impacto de clientes, estoques e fornecedores.</p><span class="more">Ler o insight →</span></div>
 </a>
-<a class="icard" href="https://fusek.com.br/insights/split-payment-capital-de-giro/">
+<a class="icard icard-extra" href="https://fusek.com.br/insights/split-payment-capital-de-giro/">
   <div class="ph"><img src="/insights/split-payment-capital-de-giro/capa-split-payment.webp" alt="Dois profissionais analisam o fluxo de caixa em um centro de distribuição" width="2048" height="1143" decoding="async"></div>
   <div class="body"><div class="meta">CAPITAL DE GIRO · 4 dez 2026</div><h3>O que o split payment muda no capital de giro da empresa?</h3><p>Veja como o recolhimento de IBS e CBS no pagamento pode mudar o caixa de empresas que recebem à vista ou vendem a prazo.</p><span class="more">Ler o insight →</span></div>
 </a>
-<a class="icard" href="https://fusek.com.br/insights/cfo-as-a-service/">
+<a class="icard icard-extra" href="https://fusek.com.br/insights/cfo-as-a-service/">
   <div class="ph"><img src="/insights/cfo-as-a-service/capa-consultoria.webp" alt="Reunião de consultoria financeira com a direção de uma empresa" width="2048" height="1143" decoding="async"></div>
   <div class="body"><div class="meta">ESTRATÉGIA · 3 dez 2026</div><h3>CFO as a service: o que entrega e quanto custa</h3><p>Entenda o que uma diretoria financeira terceirizada entrega, como o custo se compara ao de um CFO contratado e quando faz sentido para uma empresa em crescimento.</p><span class="more">Ler o insight →</span></div>
 </a>
-<a class="icard" href="https://fusek.com.br/insights/armadilha-do-crescimento/">
+<a class="icard icard-extra" href="https://fusek.com.br/insights/armadilha-do-crescimento/">
   <div class="ph"><img src="/insights/armadilha-do-crescimento/capa.jpg" alt="Corredor de um centro de distribuição com estoque em paletes" width="1600" height="900" decoding="async"></div>
   <div class="body"><div class="meta">ESTUDO SETORIAL · 9 nov 2026 · Atualizado 1º dez 2026</div><h3>A armadilha do crescimento</h3><p>Por que crescer passou a custar mais caro para as distribuidoras de médio porte, e quantos dias de prazo financiam o crescimento.</p><span class="more">Ler o estudo →</span></div>
 </a>
-<a class="icard" href="https://fusek.com.br/insights/prazo-de-recebimento-4-dias/">
+<a class="icard icard-extra" href="https://fusek.com.br/insights/prazo-de-recebimento-4-dias/">
   <div class="ph"><img src="/insight-prazo-recebimento.webp" alt="Caminhões em docas de um centro de distribuição" width="1200" height="675" loading="lazy" decoding="async"></div>
   <div class="body"><div class="meta">CAIXA · 19 out 2026 · Atualizado 1º dez 2026</div><h3>Seu prazo de recebimento subiu 4 dias. Quanto caixa isso consumiu?</h3><p>Quatro dias a mais de prazo prendem R$ 400 mil em uma empresa que vende R$ 3 milhões por mês a prazo.</p><span class="more">Ler o insight →</span></div>
 </a>
 </div>
+<div class="ver-todos"><button type="button" class="btn-ver-todos" id="verTodos" aria-expanded="false" aria-controls="igrid">Ver todos os insights</button></div>
 
 </div></section>
+<script>(function(){var vt=document.getElementById("verTodos"),g=document.getElementById("igrid");if(vt&&g){vt.addEventListener("click",function(){g.classList.add("aberto");vt.setAttribute("aria-expanded","true");vt.parentNode.style.display="none";});}})();</script>
 <footer class="fz-f"><div class="fz-wrap"><div class="fz-fg"><div><a class="fz-brand" href="https://fusek.com.br/" aria-label="Fušek, início"></a><p>Entender os números muda o jeito de crescer.<br>Consultoria em Gestão Financeira e Geração de Valor.</p></div><div><h4>Navegação</h4><ul><li><a href="https://fusek.com.br/#frentes">Frentes</a></li><li><a href="https://fusek.com.br/#metodo">Como trabalhamos</a></li><li><a href="https://fusek.com.br/#casos">Casos</a></li><li><a href="https://fusek.com.br/insights/">Insights</a></li></ul></div><div><h4>Contato</h4><ul><li><!--email_off--><a href="mailto:contato@fusek.com.br">contato@fusek.com.br</a><!--/email_off--></li><li><a href="https://wa.me/5511918985095?text=Ol%C3%A1%2C%20vim%20pelo%20site%20da%20Fu%C5%A1ek.%20Gostaria%20de%20conversar." data-cta="whatsapp" data-location="rodape" target="_blank" rel="noopener">WhatsApp</a></li><li><a href="https://www.linkedin.com/company/fusek" target="_blank" rel="noopener">LinkedIn</a></li><li><a href="https://fusek.com.br/privacidade/">Política de privacidade</a></li></ul></div></div><div class="fz-fb"><span>Fušek Consultoria Empresarial · CNPJ 69.019.912/0001-01 · Av. Pres. Juscelino Kubitschek, 2041, 5º andar, Vila Olímpia, São Paulo/SP</span><span>© 2026 Fušek</span></div></div></footer><script>(function(){var b=document.getElementById("fzMenu"),m=document.getElementById("fzMM");if(!b)return;b.addEventListener("click",function(){var o=b.getAttribute("aria-expanded")!=="true";b.setAttribute("aria-expanded",o);b.setAttribute("aria-label",o?"Fechar menu":"Abrir menu");m.classList.toggle("open",o)});})();</script>
 </body>
 </html>

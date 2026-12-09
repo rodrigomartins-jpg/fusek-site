@@ -21,6 +21,11 @@ Termos-chave:
 
 - [Insights](https://fusek.com.br/insights/): Estudos e análises sobre caixa, margem e decisão em empresas brasileiras.
 - [Seu prazo de recebimento subiu 4 dias. Quanto caixa isso consumiu?](https://fusek.com.br/insights/prazo-de-recebimento-4-dias/): Exemplo de cálculo: 1 dia de prazo ≈ R$ 100 mil em empresa de R$ 3 milhões/mês a prazo.
+- [Quando vale a pena vender a prazo para um cliente B2B?](https://fusek.com.br/insights/politica-de-credito-clientes-b2b/): Numa venda de R$ 100 mil, 60 dias de prazo destroem R$ 1.182 de valor. Veja quanto prazo e risco a margem suporta.
+- [Por que a menor taxa de juros pode dar o empréstimo mais caro?](https://fusek.com.br/insights/custo-efetivo-total-credito-empresarial/): A proposta de 1,20% ao mês custou R$ 5.063 a mais que a de 1,42%. Veja como comparar crédito pelo valor líquido.
+- [Em que dia o caixa da sua empresa vai faltar?](https://fusek.com.br/insights/fluxo-de-caixa-projetado/): O mês fecha com R$ 470 mil e o caixa fica negativo no dia 10. Veja como projetar o caixa por data.
+- [Seu maior cliente é o que mais dá lucro?](https://fusek.com.br/insights/rentabilidade-por-cliente-custo-de-servir/): O cliente de R$ 400 mil por mês deixa R$ 8 mil. Veja como calcular a margem real de cada cliente.
+- [Como reduzir a dependência bancária no capital de giro?](https://fusek.com.br/insights/risco-sacado-dependencia-bancaria/): Crescer 20% sem ajustar prazos quase triplica a dívida de curto prazo. Veja o que muda com prazos e risco sacado.
 - [A armadilha do crescimento (distribuidoras)](https://fusek.com.br/insights/): Estudo setorial sobre capital exigido pelo crescimento em distribuidoras de médio porte.
 
 ## Contato e dados da empresa

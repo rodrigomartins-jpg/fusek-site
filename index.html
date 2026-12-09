@@ -347,6 +347,18 @@ h3{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.01em}
 .ins h3{font-size:clamp(24px,2.4vw,32px);letter-spacing:-.02em;margin-top:10px;line-height:1.15}
 .ins p{margin-top:14px;color:var(--soft);font-size:15px}
 .ins .go{margin-top:24px;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px}
+.ins3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.icard3{display:flex;flex-direction:column;background:#fff;border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow);text-decoration:none;color:inherit;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.icard3:hover{transform:translateY(-4px)}
+.icard3 .ph{aspect-ratio:16/9;overflow:hidden;background:#394048}
+.icard3 .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.icard3 .body{display:flex;flex-direction:column;flex:1;padding:22px 24px 26px}
+.icard3 .meta{font-size:12.5px;font-weight:600;color:var(--ocink);letter-spacing:.04em}
+.icard3 h3{font-size:21px;letter-spacing:-.02em;line-height:1.25;margin:10px 0}
+.icard3 p{margin:0 0 18px;color:var(--soft);font-size:15px}
+.icard3 .more{margin-top:auto;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px}
+.ins-more{display:flex;justify-content:center;margin-top:36px}
+@media (max-width:760px){.ins3{grid-template-columns:1fr}}
 .ins-all{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:32px}
 .ins-sub{margin-top:16px;display:grid;grid-template-columns:1fr 1.1fr;gap:clamp(20px,4vw,48px);align-items:center;padding:clamp(24px,4vw,40px);border-radius:var(--r-xl);background:var(--card);border:1px solid var(--line)}
 .ins-sub h3{font-size:22px;letter-spacing:-.02em}
@@ -895,18 +907,23 @@ h3{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.01em}
 <section class="sec" id="insights" aria-labelledby="h-ins" style="padding-top:0">
   <div class="wrap">
     <div class="ins-all">
-      <div><span class="tag rv">Insights</span><h2 id="h-ins" class="rv d1">Estudo mais recente.</h2></div>
-      <a class="btn btn-ghost btn-sm rv" href="/insights/">Ver todos os insights <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+      <div><span class="tag rv">Insights</span><h2 id="h-ins" class="rv d1">Insights recentes.</h2></div>
     </div>
-    <a class="ins rv" href="/insights/armadilha-do-crescimento/">
-      <figure><img src="/insights/armadilha-do-crescimento/capa.jpg" alt="" loading="lazy"></figure>
-      <div class="ib">
-        <span class="ik">Estudo · Distribuidoras em crescimento</span>
-        <h3>A armadilha do crescimento</h3>
-        <p>Entre 2022 e 2025, as distribuidoras cresceram acima da inflação, e a margem EBITDA caiu para 2,3%. O estudo mostra quanto capital o crescimento exige e onde está a decisão.</p>
-        <span class="go">Ler o estudo <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
-      </div>
-    </a>
+    <div class="ins3">
+      <a class="icard3 rv" href="/insights/politica-de-credito-clientes-b2b/">
+        <div class="ph"><img src="/insights/politica-de-credito-clientes-b2b/capa-politica-de-credito.webp" alt="Diretora comercial e analista de crédito revisam um pedido no escritório de uma distribuidora" width="2048" height="1152" loading="lazy" decoding="async"></div>
+        <div class="body"><div class="meta">CAIXA · 9 dez 2026</div><h3>Quando vale a pena vender a prazo para um cliente B2B?</h3><p>Numa venda de R$ 100 mil, 60 dias de prazo destroem R$ 1.182 de valor. Veja quanto prazo e risco a margem suporta.</p><span class="more">Ler o insight <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></div>
+      </a>
+      <a class="icard3 rv" href="/insights/custo-efetivo-total-credito-empresarial/">
+        <div class="ph"><img src="/insights/custo-efetivo-total-credito-empresarial/capa-custo-efetivo-total.webp" alt="Empresário lê uma proposta de crédito bancário com calculadora sobre a mesa" width="2048" height="1152" loading="lazy" decoding="async"></div>
+        <div class="body"><div class="meta">DÍVIDA · 9 dez 2026</div><h3>Por que a menor taxa de juros pode dar o empréstimo mais caro?</h3><p>A proposta de 1,20% ao mês custou R$ 5.063 a mais que a de 1,42%. Veja como comparar crédito pelo valor líquido.</p><span class="more">Ler o insight <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></div>
+      </a>
+      <a class="icard3 rv" href="/insights/fluxo-de-caixa-projetado/">
+        <div class="ph"><img src="/insights/fluxo-de-caixa-projetado/capa-fluxo-de-caixa-projetado.webp" alt="Gerente financeiro observa a operação de um armazém industrial com a programação de caixa nas mãos" width="2048" height="1152" loading="lazy" decoding="async"></div>
+        <div class="body"><div class="meta">CAIXA · 9 dez 2026</div><h3>Em que dia o caixa da sua empresa vai faltar?</h3><p>O mês fecha com R$ 470 mil e o caixa fica negativo no dia 10. Veja como projetar o caixa por data.</p><span class="more">Ler o insight <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></div>
+      </a>
+    </div>
+    <div class="ins-more rv"><a class="btn btn-dark" href="/insights/">Ver todos os insights <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></div>
     <div class="ins-sub rv" id="news">
       <div>
         <h3>Receba os próximos estudos</h3>
