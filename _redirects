@@ -2,6 +2,7 @@
 /news   /?utm_source=instagram&utm_medium=bio&utm_campaign=news#news   302
 /ig     /?utm_source=instagram&utm_medium=bio&utm_campaign=perfil          302
 /armadilha   https://fusek.activehosted.com/f/3?utm_source=instagram&utm_medium=bio&utm_campaign=armadilha   302
+/boletim    https://app.pipefy.com/public/form/kRMbSdaa                                     302
 
 # URLs canônicas: uma única forma indexável por página (CDG-40, indexação)
 # /index.html e /<pasta>/index.html respondiam 200 e duplicavam a URL com barra final.
