@@ -27,6 +27,11 @@ Termos-chave:
 - [Seu maior cliente é o que mais dá lucro?](https://fusek.com.br/insights/rentabilidade-por-cliente-custo-de-servir/): O cliente de R$ 400 mil por mês deixa R$ 8 mil. Veja como calcular a margem real de cada cliente.
 - [Como reduzir a dependência bancária no capital de giro?](https://fusek.com.br/insights/risco-sacado-dependencia-bancaria/): Crescer 20% sem ajustar prazos quase triplica a dívida de curto prazo. Veja o que muda com prazos e risco sacado.
 - [A armadilha do crescimento (distribuidoras)](https://fusek.com.br/insights/): Estudo setorial sobre capital exigido pelo crescimento em distribuidoras de médio porte.
+- [Como trocar de contador sem perder documentos, prazos e histórico financeiro?](https://fusek.com.br/insights/como-trocar-de-contador/): Uma troca bem feita segue quatro passos, do novo contrato ao distrato com a data de corte. Veja quais documentos e acessos pedir e como conferir os saldos recebidos.
+- [Contabilidade para empresas do Simples Nacional: o que deve estar incluído na mensalidade?](https://fusek.com.br/insights/contabilidade-simples-nacional-o-que-inclui-mensalidade/): Duas propostas com o mesmo preço podem entregar coisas bem diferentes. Veja o que deve estar incluído na mensalidade e as perguntas para comparar.
+- [Fator R no Simples Nacional: quanto o pró-labore pode mudar o imposto da empresa?](https://fusek.com.br/insights/fator-r-simples-nacional-pro-labore/): Com Fator R de pelo menos 28%, várias atividades de serviço pagam pelo Anexo III; abaixo disso, pelo Anexo V. Veja quando aumentar o pró-labore compensa.
+- [MEI ultrapassou o limite de faturamento: o que fazer para migrar para ME?](https://fusek.com.br/insights/mei-ultrapassou-limite-faturamento-migrar-para-me/): O teto do MEI é de R$ 81 mil em 2026 e passa a R$ 110 mil em 2027. Veja o prazo para avisar a Receita e o que muda conforme o tamanho do excesso.
+- [Nota fiscal de serviços no Simples Nacional: o que mudou com o Emissor Nacional?](https://fusek.com.br/insights/nota-fiscal-servicos-simples-nacional-emissor-nacional/): Desde 1º de novembro de 2026, ME e EPP do Simples emitem a NFS-e pelo Emissor Nacional. Veja onde a troca costuma dar erro e o efeito no caixa.
 
 ## Contato e dados da empresa
 
