@@ -402,6 +402,17 @@ function unsignedPercent(change, previous) {
   return percentChange(change, previous).replace(/^[+-]/, '');
 }
 
+const PERCENT_CAP = 50000n; // 500,00%, em centésimos de ponto percentual
+
+// Variação percentual arredondada como em percentChange; acima de 500,00% o percentual é omitido.
+function percentWithinCap(change, previous) {
+  const scaled = change * 10000n;
+  let quotient = scaled / previous;
+  const remainder = scaled % previous;
+  if ((remainder < 0n ? -remainder : remainder) * 2n >= previous) quotient += change < 0n ? -1n : 1n;
+  return (quotient < 0n ? -quotient : quotient) <= PERCENT_CAP;
+}
+
 // Narrativa executiva: direção verbal conforme o sinal e a unidade, sem sinal redundante.
 function narrativeChange(change, metric, { previous = null, current = null, percent = false, list = false } = {}) {
   if (change === 0n) {
@@ -413,7 +424,7 @@ function narrativeChange(change, metric, { previous = null, current = null, perc
   const verb = isFraction(metric) || metric.unidade === '%' ? (up ? 'avanço' : 'recuo') : (up ? 'aumento' : 'redução');
   let phrase = `${verb} de ${unsignedMagnitude(change, metric)}`;
   // Percentual apenas com base anterior positiva e sem inversão de sinal.
-  if (percent && previous !== null && previous > 0n && (current === null || current >= 0n)) {
+  if (percent && previous !== null && previous > 0n && (current === null || current >= 0n) && percentWithinCap(change, previous)) {
     phrase += list ? `, ou ${unsignedPercent(change, previous)}` : ` (${unsignedPercent(change, previous)})`;
   }
   return phrase;
@@ -434,7 +445,7 @@ function signNote(issue, period, percentMetric, list = false) {
     const from = issue === 'neg_pos' ? 'de negativo para positivo' : 'de positivo para negativo';
     return percentMetric
       ? `${list ? '' : 'com '}inversão de sinal (${from}); por isso, a variação percentual não se aplica.`
-      : `houve inversão de sinal (${from}).`;
+      : `${list ? '' : 'com '}inversão de sinal (${from}).`;
   }
   if (issue === 'negativa' && percentMetric) {
     return list

@@ -53,7 +53,10 @@ const SCENARIOS = {
   sinal_neg_pos: { months: ALL, values: { saldo_caixa: { 11: '-10000' }, receita_liquida: { 11: '-10000' } } },
   sinal_pos_neg: { months: ALL, values: { saldo_caixa: { 11: '10000', 12: '-20000' }, receita_liquida: { 11: '10000', 12: '-20000' } } },
   base_negativa: { months: ALL, values: { saldo_caixa: { 11: '-50000', 12: '-20000' }, receita_liquida: { 11: '-50000', 12: '-20000' } } },
-  margem_neg_pos: { months: ALL, values: { margem_liquida: { 11: '-0.02', 12: '0.03' } } }
+  margem_neg_pos: { months: ALL, values: { margem_liquida: { 11: '-0.02', 12: '0.03' } } },
+  base_pequena: { months: ALL, values: { saldo_caixa: { 11: '1', 12: '1000' } } },
+  teto_exato: { months: ALL, values: { saldo_caixa: { 11: '10000', 12: '60000' } } },
+  acima_teto: { months: ALL, values: { saldo_caixa: { 11: '10000', 12: '60001' } } }
 };
 
 function token(kind) {
