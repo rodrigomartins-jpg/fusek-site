@@ -299,7 +299,7 @@ function knowledgePlan(question, catalog, plan, options = {}) {
     const metric = named[0];
     return {
       direct: true, metrics: [metric], gaps: [],
-      entry: catalogKnowledge(metric) ?? genericEntry(metric), comparison: 'pair', asksCause
+      entry: catalogKnowledge(metric) ?? genericEntry(metric), comparison: 'pair', frame: options.pairKind ?? 'par', asksCause
     };
   }
 
@@ -386,6 +386,52 @@ function percentChange(change, previous) {
   const absolute = quotient < 0n ? -quotient : quotient;
   const sign = quotient > 0n ? '+' : quotient < 0n ? '-' : '';
   return `${sign}${absolute / 100n},${(absolute % 100n).toString().padStart(2, '0')}%`;
+}
+
+function unsignedMagnitude(number, metric) {
+  const absolute = number < 0n ? -number : number;
+  const fraction = isFraction(metric);
+  if (metric.moeda) return `${currencyLabel(metric)} ${formatCurrency(absolute)}`;
+  const formatted = formatValue(asDecimal(fraction ? absolute * 100n : absolute));
+  if (fraction || metric.unidade === '%') return `${formatted} p.p.`;
+  const unit = absolute === SCALE && metric.unidade === 'dias' ? 'dia' : metric.unidade;
+  return `${formatted} ${unit}`;
+}
+
+function unsignedPercent(change, previous) {
+  return percentChange(change, previous).replace(/^[+-]/, '');
+}
+
+// Narrativa executiva: direção verbal conforme o sinal e a unidade, sem sinal redundante.
+function narrativeChange(change, metric, { previous = null, percent = false, list = false } = {}) {
+  if (change === 0n) {
+    if (isFraction(metric) || metric.unidade === '%') return 'permaneceu estável (0 p.p.)';
+    if (metric.moeda) return 'permaneceu estável (sem variação)';
+    return `permaneceu estável (0 ${metric.unidade})`;
+  }
+  const up = change > 0n;
+  const verb = isFraction(metric) || metric.unidade === '%' ? (up ? 'avanço' : 'recuo') : (up ? 'aumento' : 'redução');
+  let phrase = `${verb} de ${unsignedMagnitude(change, metric)}`;
+  if (percent && previous !== null && previous > 0n) {
+    phrase += list ? `, ou ${unsignedPercent(change, previous)}` : ` (${unsignedPercent(change, previous)})`;
+  }
+  return phrase;
+}
+
+// Recorte temporal explícito da frase comparativa.
+function comparisonFrame(kind, base, current) {
+  switch (kind) {
+    case 'mensal': return `na comparação mensal (${current} ante ${base})`;
+    case 'trimestre': return `no trimestre (${base} a ${current})`;
+    case 'semestre': return `no semestre (${base} a ${current})`;
+    case 'doze_meses': return `nos últimos 12 meses (${current} ante ${base})`;
+    case 'ano': return `no acumulado do ano (${current} ante ${base})`;
+    default: return `na comparação entre ${base} e ${current}`;
+  }
+}
+
+function frameForSize(size) {
+  return { 2: 'mensal', 3: 'trimestre', 6: 'semestre', 12: 'doze_meses' }[size] ?? 'par';
 }
 
 function decimalValue(value) {
@@ -491,10 +537,10 @@ function withKnowledge(answer, plan, series, historicalRows, diagnostics = null)
   const direction = change > 0n ? 'alta' : change < 0n ? 'queda' : trajectory === 'oscilante' ? 'oscilante' : 'estavel';
   const percentAllowed = !isFraction(metric) && metric.unidade !== '%';
   const zeroBase = previous === 0n;
-  let variacao = metricValue(change, metric, true);
-  if (percentAllowed && previous > 0n) {
-    variacao += `, ou ${percentChange(change, previous)} sobre ${metricValue(previous, metric)}`;
-  }
+  const phrase = narrativeChange(change, metric, { previous, percent: percentAllowed });
+  const frame = comparisonFrame(pair ? (plan.frame ?? 'par') : frameForSize(plan.comparison),
+    prior[0].period.rotulo, answer.periodo.rotulo);
+  const variacao = change === 0n ? `${phrase} ${frame}.` : `Houve ${phrase} ${frame}.`;
   const comentario = zeroBase
     ? [fill(models.base_zerada, { periodo_inicial: prior[0].period.rotulo }), percentAllowed ? models.base_zerada_percentual : '']
       .filter(Boolean).join(' ')
@@ -505,9 +551,7 @@ function withKnowledge(answer, plan, series, historicalRows, diagnostics = null)
     valor: metricValue(currentNumber, metric),
     valor_inicial: metricValue(previous, metric),
     periodo_inicial: prior[0].period.rotulo,
-    janela: pair
-      ? fill(models.janela_par, { inicial: prior[0].period.rotulo, final: answer.periodo.rotulo })
-      : fill(models.janela[plan.comparison], { trajetoria: trajectory }),
+    janela: !pair && plan.comparison > 2 ? fill(models.janela[plan.comparison], { trajetoria: trajectory }) : '',
     variacao,
     frase_fator: models.fator_indisponivel,
     comentario
@@ -755,6 +799,7 @@ function resolveScope(dates, periods, selected, growth) {
   }
   const unique = [...new Set(months)].sort((a, b) => a - b);
   let pairMonths = null;
+  let pairKind = 'par';
   let targetMonth = null;
   if (unique.length >= 2) pairMonths = [unique[0], unique.at(-1)];
   else if (unique.length === 1) {
@@ -771,6 +816,7 @@ function resolveScope(dates, periods, selected, growth) {
       };
     }
     pairMonths = [january, selectedMonth];
+    pairKind = 'ano';
   }
   const needed = pairMonths ?? (targetMonth === null ? [] : [targetMonth]);
   const missing = needed.filter(month => periodByMonth(periods, month).length === 0).map(monthLabel);
@@ -791,7 +837,7 @@ function resolveScope(dates, periods, selected, growth) {
         period, 'Fechamento único para o período citado.')
     };
   }
-  if (pairMonths) return { pair: pairMonths.map(month => periodByMonth(periods, month)[0]) };
+  if (pairMonths) return { pair: pairMonths.map(month => periodByMonth(periods, month)[0]), pairKind };
   if (targetMonth !== null) return { target: periodByMonth(periods, targetMonth)[0] };
   return {};
 }
@@ -916,7 +962,7 @@ function overviewAnswer(metrics, rows, period) {
   };
 }
 
-function growthSummaryAnswer(metrics, revenue, rows, base, current) {
+function growthSummaryAnswer(metrics, revenue, rows, base, current, frameKind = 'mensal') {
   const models = KNOWLEDGE.modelos;
   const evidencias = [];
   const lacunas = [];
@@ -938,17 +984,16 @@ function growthSummaryAnswer(metrics, revenue, rows, base, current) {
     const previous = decimalValue(before);
     const latest = decimalValue(now);
     const change = latest - previous;
-    let variation = metricValue(change, metric, true);
-    if (!isFraction(metric) && metric.unidade !== '%' && previous > 0n) {
-      variation += `, ou ${percentChange(change, previous)} sobre ${metricValue(previous, metric)}`;
-    }
+    const percent = !isFraction(metric) && metric.unidade !== '%';
+    const variation = narrativeChange(change, metric, { previous, percent, list: true });
+    const mainPhrase = narrativeChange(change, metric, { previous, percent });
     if (previous === 0n) {
       lacunas.push({
         codigo: 'BASE_ANTERIOR_ZERADA', dado: `Valor de ${metric.rotulo} em ${base.rotulo}`,
         impacto: 'O período de referência está zerado na base e precisa ser conferido.', impedeConclusao: metric === revenue
       });
     }
-    return { now: metricValue(latest, metric), before: metricValue(previous, metric), variation, zero: previous === 0n };
+    return { now: metricValue(latest, metric), before: metricValue(previous, metric), variation, mainPhrase, change, zero: previous === 0n };
   };
   const main = compare(revenue);
   const article = withArticle(revenue.rotulo);
@@ -958,7 +1003,9 @@ function growthSummaryAnswer(metrics, revenue, rows, base, current) {
   if (main.missing) {
     mainText = `Não há valor numérico utilizável de ${revenue.rotulo} em ${listLabels(main.missing)}, por isso o crescimento não foi calculado.`;
   } else {
-    mainText = `Em ${current.rotulo}, ${article} registrou ${main.now}, ante ${main.before} em ${base.rotulo}. A variação foi de ${main.variation}.`;
+    const frame = comparisonFrame(frameKind, base.rotulo, current.rotulo);
+    mainText = `Em ${current.rotulo}, ${article} registrou ${main.now}, ante ${main.before} em ${base.rotulo}. ` +
+      (main.change === 0n ? `${main.mainPhrase.charAt(0).toLocaleUpperCase('pt-BR') + main.mainPhrase.slice(1)} ${frame}.` : `Houve ${main.mainPhrase} ${frame}.`);
     if (main.zero) {
       mainText += ` ${fill(models.base_zerada, { periodo_inicial: base.rotulo })} ${models.base_zerada_percentual}`;
     }
@@ -966,7 +1013,7 @@ function growthSummaryAnswer(metrics, revenue, rows, base, current) {
   const others = metrics.filter(metric => metric !== revenue).map(metric => {
     const line = compare(metric);
     if (line.missing) return `• ${metric.rotulo}: sem valor numérico utilizável em ${listLabels(line.missing)}.`;
-    return `• ${metric.rotulo}: ${line.now} em ${current.rotulo}, ante ${line.before} em ${base.rotulo} (${line.variation}).` +
+    return `• ${metric.rotulo}: ${line.now} em ${current.rotulo} ante ${line.before} em ${base.rotulo} (${line.variation}).` +
       (line.zero ? ' A base anterior está zerada e merece conferência.' : '');
   });
   const resposta = [header, mainText, ...(others.length ? ['Demais indicadores no mesmo intervalo:', ...others] : [])]
@@ -1106,9 +1153,11 @@ exports.handler = async event => {
           consulted, 'Indicador a comparar.', 'Qual indicador você quer comparar?')));
       }
       let base = scope.pair?.[0];
+      let frameKind = scope.pair ? scope.pairKind : 'mensal';
       if (!base) {
         const horizon = text.match(/\b(3|6|12|tres|seis|doze) meses\b/)?.[1];
         const size = horizon ? ({ tres: 3, seis: 6, doze: 12 }[horizon] ?? Number(horizon)) : 2;
+        frameKind = frameForSize(size);
         const month = monthNumber(current);
         const baseMonth = month === null ? null : month - size + 1;
         const matches = baseMonth === null ? [] : periodByMonth(client.periodos, baseMonth);
@@ -1128,10 +1177,10 @@ exports.handler = async event => {
         indicador: indicatorFilter(metrics),
         limit: '80'
       }, signal);
-      return respond(withNotes(growthSummaryAnswer(metrics, revenue, rows, publicPeriod(base), consulted)));
+      return respond(withNotes(growthSummaryAnswer(metrics, revenue, rows, publicPeriod(base), consulted, frameKind)));
     }
 
-    const plan = knowledgePlan(text, catalog, planQuestion(text, catalog), { pair: scope.pair, growth });
+    const plan = knowledgePlan(text, catalog, planQuestion(text, catalog), { pair: scope.pair, pairKind: scope.pairKind, growth });
     const rows = plan.metrics.length ? await readRows(db, token, '/rest/v1/indicators', {
       select: 'indicador,valor_texto:valor::text',
       client_id: `eq.${clientId}`,

@@ -6,5 +6,5 @@
 {"id": "di06", "pergunta": "Qual a margem bruta?", "request": {"periodo": "invalido"}, "esperado": {"http": 400}}
 {"id": "di07", "pergunta": "Qual a margem bruta?", "request": {"periodo": "inexistente"}, "esperado": {"http": 404}}
 {"id": "di08", "pergunta": "Qual a margem bruta?", "request": {"periodo": "ausente"}, "esperado": {"http": 400}}
-{"id": "di09", "pergunta": "Compare a margem bruta de 07/2026 com 12/2026", "cenario": "buraco_grande", "esperado": {"status": "suficiente", "periodo": "12/2026", "contem": ["33%, ante 37% em 07/2026"], "numeros": ["-4 p.p."]}}
+{"id": "di09", "pergunta": "Compare a margem bruta de 07/2026 com 12/2026", "cenario": "buraco_grande", "esperado": {"status": "suficiente", "periodo": "12/2026", "contem": ["33%, ante 37% em 07/2026", "Houve recuo de 4 p.p. na comparação entre 07/2026 e 12/2026."], "numeros": []}}
 {"id": "di10", "pergunta": "Qual foi a margem bruta em 09/2026?", "cenario": "buraco_grande", "esperado": {"abstencao": true, "status": "insuficiente", "periodo": "12/2026", "lacunas": ["PERIODO_INDISPONIVEL"], "contem": ["Fechamentos disponíveis: 07/2026 e 12/2026."]}}

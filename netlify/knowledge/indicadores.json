@@ -1,6 +1,6 @@
 {
   "modelos": {
-    "comparacao": "Em {periodo}, {nome} registrou {valor}, ante {valor_inicial} em {periodo_inicial}. {janela} A variação foi de {variacao}. {frase_fator} {comentario}",
+    "comparacao": "Em {periodo}, {nome} registrou {valor}, ante {valor_inicial} em {periodo_inicial}. {janela} {variacao} {frase_fator} {comentario}",
     "janela": {
       "2": "A comparação considera o fechamento imediatamente anterior.",
       "3": "Nos três fechamentos, a trajetória foi {trajetoria}.",

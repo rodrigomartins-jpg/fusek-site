@@ -74,11 +74,11 @@ test('resposta comparativa termina com um único ponto quando a variação está
   for (const question of ['Como evoluiu a margem líquida nos últimos 6 meses?', 'Compare a margem líquida com o mês anterior']) {
     const data = await ask(question);
     assert.equal(data.http, 200);
-    assert.match(data.resposta, /p\.p\. Os dados disponíveis/);
+    assert.match(data.resposta, /Houve recuo de 3 p\.p\. n[oa] [^.]+\)\. Os dados disponíveis/);
     assert.doesNotMatch(data.resposta, /\.\.(?!\.)/);
   }
   const money = await ask('A NCG aumentou em relação ao mês anterior?');
-  assert.match(money.resposta, /A variação foi de \+R\$ 15\.000,50, ou \+8,33% sobre R\$ 180\.000,00\. Os dados/);
+  assert.match(money.resposta, /Houve aumento de R\$ 15\.000,50 \(8,33%\) na comparação mensal \(12\/2026 ante 11\/2026\)\. Os dados/);
   assert.doesNotMatch(money.resposta, /\.\.(?!\.)/);
 });
 
