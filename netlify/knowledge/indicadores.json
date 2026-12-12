@@ -1,6 +1,6 @@
 {
   "modelos": {
-    "comparacao": "Em {periodo}, {nome} registrou {valor}, ante {valor_inicial} em {periodo_inicial}. {janela} A variação foi de {variacao}. {frase_fator} {comentario}",
+    "comparacao": "Em {periodo}, {nome} registrou {valor}, ante {valor_inicial} em {periodo_inicial}. {janela} {variacao} {frase_fator} {comentario}",
     "janela": {
       "2": "A comparação considera o fechamento imediatamente anterior.",
       "3": "Nos três fechamentos, a trajetória foi {trajetoria}.",
@@ -8,7 +8,11 @@
       "12": "Nos 12 fechamentos, a trajetória foi {trajetoria}."
     },
     "fator_indisponivel": "Os dados disponíveis são insuficientes para identificar o principal fator da variação.",
-    "janela_indisponivel": "A comparação solicitada exige fechamentos consecutivos, validados e com um valor único para o indicador em cada mês."
+    "janela_indisponivel": "A comparação solicitada exige fechamentos consecutivos, validados e com um valor único para o indicador em cada mês.",
+    "janela_par": "A comparação considera os fechamentos de {inicial} e {final}.",
+    "par_indisponivel": "A comparação solicitada exige um valor único e validado do indicador em cada um dos dois fechamentos.",
+    "base_zerada": "O valor de {periodo_inicial} está zerado na base e merece conferência antes de qualquer conclusão sobre a variação.",
+    "base_zerada_percentual": "Por isso, a variação percentual não foi calculada."
   },
   "indicadores": [
     {

@@ -1,0 +1,9 @@
+{"id": "cs01", "pergunta": "Qual a margem bruta?", "esperado": {"status": "suficiente", "periodo": "12/2026", "numeros": ["33%"], "contem": ["Em 12/2026, a margem bruta foi de 33%"]}}
+{"id": "cs02", "pergunta": "Qual foi o faturamento em 12/2026?", "esperado": {"status": "suficiente", "periodo": "12/2026", "numeros": ["R$ 140.000,50"]}}
+{"id": "cs03", "pergunta": "Qual o saldo de caixa?", "esperado": {"status": "suficiente", "periodo": "12/2026", "numeros": ["R$ 32.000,00"]}}
+{"id": "cs04", "pergunta": "Qual foi o ciclo de caixa?", "esperado": {"status": "suficiente", "periodo": "12/2026", "numeros": ["67 dias"]}}
+{"id": "cs05", "pergunta": "Qual a NCG?", "esperado": {"status": "suficiente", "periodo": "12/2026", "numeros": ["R$ 195.000,50"]}}
+{"id": "cs06", "pergunta": "como estou?", "esperado": {"status": "suficiente", "periodo": "12/2026", "contem": ["Resumo dos indicadores de 12/2026:"], "numeros": ["R$ 140.000,50", "33%", "6%", "67 dias", "R$ 195.000,50", "R$ 32.000,00"]}}
+{"id": "cs07", "pergunta": "resumo", "esperado": {"status": "suficiente", "periodo": "12/2026", "contem": ["Resumo dos indicadores de 12/2026:"]}}
+{"id": "cs08", "pergunta": "tá bom?", "esperado": {"status": "suficiente", "periodo": "12/2026", "contem": ["Resumo dos indicadores de 12/2026:"]}}
+{"id": "cs09", "pergunta": "Qual a margem líquida?", "request": {"periodo": "06/2026"}, "esperado": {"status": "suficiente", "periodo": "06/2026", "numeros": ["11%"], "naoContem": ["6%"]}}

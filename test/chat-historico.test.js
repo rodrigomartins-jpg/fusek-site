@@ -71,7 +71,7 @@ test('janelas de 3, 6 e 12 meses preservam o escopo e convertem fração uma vez
     assert.equal(data.status, 'suficiente');
     assert.match(data.resposta, /24%, ante 20%/);
     assert.match(data.resposta, /oscilante/);
-    assert.match(data.resposta, /\+4 p\.p\./);
+    assert.match(data.resposta, /Houve avanço de 4 p\.p\. n/);
     assert.equal(data.evidencias.length, size);
     assert.match(data.resposta, /insuficientes para identificar o principal fator/);
     assert.equal(data.evidencias[0].valor, '0.24');
@@ -86,9 +86,13 @@ test('permite mês anterior, mas não troca a janela pelo valor de três meses a
   const queries = setup(t);
   const previous = await ask('Compare a margem líquida com o mês anterior');
   assert.match(previous.resposta, /24%, ante 11%/);
-  assert.match(previous.resposta, /\+13 p\.p\./);
-  await ask('Compare a margem líquida com 3 meses atrás');
-  assert.equal(queries.length, 1);
+  assert.match(previous.resposta, /Houve avanço de 13 p\.p\. na comparação mensal \(12\/2026 ante 11\/2026\)\./);
+  const third = await ask('Compare a margem líquida com 3 meses atrás');
+  assert.equal(queries.length, 2);
+  assert.deepEqual(queries.at(-1), [periods[8].id]);
+  assert.match(third.resposta, /24%, ante 20% em 09\/2026/);
+  assert.match(third.resposta, /Houve avanço de 4 p\.p\. na comparação entre 09\/2026 e 12\/2026\./);
+  assert.doesNotMatch(third.resposta, /três fechamentos|11%/);
 });
 
 for (const problem of ['missingMonth', 'duplicateMonth', 'ambiguousMonth']) {
