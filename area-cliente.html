@@ -39,10 +39,6 @@ img{display:block;max-width:100%}
 .portal-brand p{max-width:16ch;margin:4px 0 0;font-size:clamp(26px,3.2vw,40px);line-height:1.14;font-weight:600;letter-spacing:-.035em;text-wrap:balance}
 .card{min-width:0;padding:clamp(28px,5vw,56px)}
 .auth-card{align-self:center}
-.portal-shell:has(#chatCard:not(.hidden)){display:block}
-.portal-shell:has(#chatCard:not(.hidden)) .portal-brand{display:none}
-.container:has(#chatCard:not(.hidden)){align-content:start;padding-block:clamp(16px,3vw,36px) 48px}
-#chatCard{padding:clamp(22px,4vw,40px)}
 h1{font-size:clamp(29px,4vw,38px);line-height:1.12;letter-spacing:-.028em;font-weight:600;margin:0 0 10px}
 .sub{color:var(--soft);font-size:15px;margin:0 0 26px}
 input,button,select,textarea{font:inherit;color:inherit}
@@ -86,6 +82,46 @@ button:disabled{opacity:.5;cursor:default}
   .nav{border-radius:20px}
   .input-row{grid-template-columns:1fr}
 }
+body.chat-open > .header,body.chat-open > .footer{display:none}
+body.chat-open .container{width:min(100%,960px);padding-block:0;align-content:start}
+body.chat-open .portal-shell{display:block}
+body.chat-open .portal-brand{display:none}
+.chat-card{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);padding:0;background:#F3F1EB}
+.chat-bar{display:flex;align-items:center;gap:12px;padding:10px clamp(12px,3vw,24px);background:#fff;border-bottom:1px solid var(--line)}
+.chat-bar h1{font-size:19px;margin:0;letter-spacing:0}
+.chat-presence{margin:2px 0 0;font-size:12px;color:var(--soft);line-height:1.25}
+.chat-avatar{width:40px;height:40px;object-fit:cover;border-radius:50%;background:var(--g);flex:none}
+.chat-back,.chat-send{display:grid;place-items:center;width:44px;height:44px;min-height:44px;border-radius:50%;padding:0;flex:none}
+.chat-back{text-decoration:none;font-size:25px}
+.chat-back:hover,.chat-back:focus-visible{background:var(--bg)}
+.chat-logout{margin-left:auto;background:transparent;border-color:transparent}
+.chat-body{min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px clamp(12px,3vw,24px) max(12px,env(safe-area-inset-bottom))}
+.chat-body .scope:not(.hidden){display:block;margin:0}
+.chat-body .scope select{width:min(100%,320px)}
+.chat-body .scope-feedback{margin:0}
+.chat-thread{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px}
+.chat-thread .messages{overflow:visible;min-height:0;max-height:none;padding:0;margin:0;border:0;background:none}
+.period-choice{padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:8px 16px 16px 16px;width:fit-content;max-width:100%;margin-bottom:12px;overflow-wrap:anywhere}
+.period-choice:has(.period-chips.hidden){position:sticky;top:0;z-index:1}
+.period-choice p{margin:0;font-size:14px}
+.period-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.period-chip{font-size:13px;padding:6px 12px;min-height:38px;border:1px solid #DBCC8F;background:#fff;border-radius:999px;cursor:pointer}
+.period-chip:hover,.period-chip[aria-pressed=true]{background:#FCF6D7;border-color:#A08E25}
+.period-control{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.period-control .text-btn{display:inline-block;margin:0;padding:0;min-height:36px}
+.chat-card .msg{width:fit-content;margin-bottom:10px;font-size:14px;line-height:1.55}
+.chat-card .msg.user{border-radius:16px 6px 16px 16px}
+.chat-card .msg.ai{border-radius:6px 16px 16px}
+.chat-card .input-row{display:flex;align-items:center}
+.chat-card .input-row input{flex:1;border-radius:999px}
+.chat-card .chat-send{width:46px;height:46px;font-size:23px}
+.chat-card .internal{margin:0;padding-top:8px}
+.chat-card .internal textarea{min-height:92px;height:12vh;max-height:130px}
+.chat-card .feedback{margin:0}
+@media(max-width:660px){
+  body.chat-open .portal-shell{border:0;border-radius:0}
+  .chat-card .msg{max-width:92%}
+}
 .hidden{display:none}
 </style>
 </head>
@@ -97,7 +133,6 @@ button:disabled{opacity:.5;cursor:default}
     </a>
     <div class="nav-actions">
       <a class="nav-link" href="/">Voltar ao site</a>
-      <button class="logout hidden" id="logoutBtn" type="button">Sair</button>
     </div>
   </nav>
 </header>
@@ -142,35 +177,44 @@ button:disabled{opacity:.5;cursor:default}
     </form>
   </section>
 
-  <section class="card hidden" id="chatCard" aria-labelledby="chatTitle">
-    <h1 id="chatTitle">Consulta financeira</h1>
-    <p class="sub">Pergunte sobre caixa, resultado ou indicadores do período validado.</p>
-    <div class="scope">
-      <div class="hidden" id="companyScope">
+  <section class="chat-card hidden" id="chatCard" aria-labelledby="chatTitle">
+    <header class="chat-bar">
+      <a class="chat-back" href="/" aria-label="Voltar ao site">←</a>
+      <img class="chat-avatar" src="/assets/area-cliente/fusek-simbolo.webp" width="40" height="40" alt="">
+      <div><h1 id="chatTitle">Fušek</h1><p class="chat-presence">online</p></div>
+      <button class="logout chat-logout" id="logoutBtn" type="button">Sair</button>
+    </header>
+    <div class="chat-body">
+      <div class="scope hidden" id="companyScope">
         <label for="cliente">Empresa</label>
         <select id="cliente" disabled><option value="">Nenhuma empresa disponível</option></select>
       </div>
-      <div>
-        <label for="periodo">Período</label>
-        <select id="periodo" disabled><option value="">Nenhum período disponível</option></select>
+      <div class="scope-feedback hidden" id="scopeFeedback">
+        <p id="scopeStatus" role="status"></p>
+        <button class="text-btn hidden" id="retryContext" type="button">Tentar novamente</button>
       </div>
-    </div>
-    <div class="scope-feedback hidden" id="scopeFeedback">
-      <p id="scopeStatus" role="status"></p>
-      <button class="text-btn hidden" id="retryContext" type="button">Tentar novamente</button>
-    </div>
-    <div class="hidden" id="questionPanel">
-      <div class="messages" id="messages" role="log"></div>
-      <form class="input-row" id="questionForm">
-        <input type="text" id="pergunta" aria-label="Pergunta" placeholder="Ex: Qual foi a margem bruta?" maxlength="1200" required disabled>
-        <button class="btn" id="sendBtn" type="submit" disabled>Enviar</button>
-      </form>
-    </div>
-    <p class="feedback" id="chatStatus" role="status"></p>
-    <div class="internal hidden" id="internalTools">
-      <button class="logout" id="promptBtn" type="button" disabled>Gerar prompt interno</button>
-      <button class="logout hidden" id="copyBtn" type="button">Copiar prompt</button>
-      <textarea class="hidden" id="promptText" aria-label="Prompt para análise interna" readonly></textarea>
+      <div class="chat-thread" id="chatThread">
+        <div class="period-choice hidden" id="periodChoice">
+          <p id="periodLabel" role="status"></p>
+          <div class="period-chips hidden" id="periodChips" role="group" aria-label="Escolher período"></div>
+          <div class="period-control">
+            <button class="text-btn hidden" id="changePeriod" type="button" aria-controls="periodChips">Trocar período</button>
+          </div>
+        </div>
+        <div class="messages" id="messages" role="log" aria-label="Mensagens da consulta"></div>
+      </div>
+      <div class="hidden" id="questionPanel">
+        <form class="input-row" id="questionForm">
+          <input type="text" id="pergunta" aria-label="Pergunta" placeholder="Pergunte sobre o fechamento" maxlength="1200" required disabled>
+          <button class="btn chat-send" id="sendBtn" type="submit" aria-label="Enviar pergunta" disabled><span aria-hidden="true">➤</span></button>
+        </form>
+      </div>
+      <p class="feedback" id="chatStatus" role="status"></p>
+      <div class="internal hidden" id="internalTools">
+        <button class="logout" id="promptBtn" type="button" disabled>Gerar prompt interno</button>
+        <button class="logout hidden" id="copyBtn" type="button">Copiar prompt</button>
+        <textarea class="hidden" id="promptText" aria-label="Prompt para análise interna" readonly></textarea>
+      </div>
     </div>
   </section>
   </div>
@@ -209,7 +253,11 @@ const chatStatus = document.getElementById('chatStatus');
 const logoutBtn = document.getElementById('logoutBtn');
 const cliente = document.getElementById('cliente');
 const companyScope = document.getElementById('companyScope');
-const periodo = document.getElementById('periodo');
+const chatThread = document.getElementById('chatThread');
+const periodChoice = document.getElementById('periodChoice');
+const periodLabel = document.getElementById('periodLabel');
+const periodChips = document.getElementById('periodChips');
+const changePeriod = document.getElementById('changePeriod');
 const pergunta = document.getElementById('pergunta');
 const sendBtn = document.getElementById('sendBtn');
 const scopeFeedback = document.getElementById('scopeFeedback');
@@ -221,6 +269,7 @@ const promptBtn = document.getElementById('promptBtn');
 const copyBtn = document.getElementById('copyBtn');
 const promptText = document.getElementById('promptText');
 let clientes = [];
+let selectedPeriod = null;
 let lastQuestion = null;
 let busy = false;
 let sessionRevision = 0;
@@ -247,8 +296,9 @@ function storedRecoveryUser() {
 function syncControls() {
   companyScope.classList.toggle('hidden', clientes.length <= 1);
   cliente.disabled = busy || clientes.length <= 1;
-  periodo.disabled = busy || !periodo.value;
-  pergunta.disabled = sendBtn.disabled = busy || !periodo.value;
+  changePeriod.disabled = busy;
+  periodChips.querySelectorAll('button').forEach(chip => { chip.disabled = busy; });
+  pergunta.disabled = sendBtn.disabled = busy || !selectedPeriod;
   promptBtn.disabled = busy || !lastQuestion;
   logoutBtn.disabled = busy;
   retryContext.disabled = busy;
@@ -266,7 +316,7 @@ function selectScope() {
   pergunta.value = '';
   clearPrompt();
   chatStatus.textContent = '';
-  questionPanel.classList.toggle('hidden', !periodo.value);
+  questionPanel.classList.toggle('hidden', !selectedPeriod);
   syncControls();
 }
 
@@ -277,19 +327,55 @@ function showScopeStatus(message = '', retry = false) {
 }
 
 function selectClient() {
-  const selected = clientes.find(item => item.id === cliente.value);
-  const options = (selected?.periodos || []).map(item => new Option(item.rotulo, item.id));
-  periodo.replaceChildren(...(options.length ? options : [new Option('Nenhum período disponível', '')]));
+  const company = clientes.find(item => item.id === cliente.value);
+  const periods = company?.periodos || [];
+  selectedPeriod = periods.length === 1 ? periods[0] : null;
+  renderPeriods(periods);
   selectScope();
-  showScopeStatus(!selected ? 'Nenhuma empresa está disponível para esta conta.' :
-    options.length ? '' : 'Esta empresa ainda não tem um período aprovado.');
+  showScopeStatus(!company ? 'Nenhuma empresa está disponível para esta conta.' :
+    periods.length ? '' : 'Esta empresa ainda não tem um período aprovado.');
 }
+
+function renderPeriods(periods) {
+  periodChoice.classList.toggle('hidden', !periods.length);
+  periodLabel.textContent = selectedPeriod ? `Período selecionado: ${selectedPeriod.rotulo}` : 'Selecione o período para a consulta.';
+  const expanded = !selectedPeriod && periods.length > 1;
+  periodChips.classList.toggle('hidden', !expanded);
+  changePeriod.setAttribute('aria-expanded', String(expanded));
+  changePeriod.classList.toggle('hidden', !selectedPeriod || periods.length < 2);
+  periodChips.replaceChildren(...(periods.length > 1 ? periods.map(period => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'period-chip';
+    chip.textContent = period.rotulo;
+    chip.setAttribute('aria-pressed', String(period.id === selectedPeriod?.id));
+    chip.onclick = () => {
+      if (busy) return;
+      const changed = selectedPeriod?.id !== period.id;
+      selectedPeriod = period;
+      renderPeriods(periods);
+      if (changed) selectScope();
+      pergunta.focus();
+    };
+    return chip;
+  }) : []));
+}
+
+changePeriod.onclick = () => {
+  const opening = periodChips.classList.toggle('hidden') === false;
+  changePeriod.setAttribute('aria-expanded', String(opening));
+  if (opening) {
+    chatThread.scrollTop = 0;
+    periodChips.querySelector('button[aria-pressed="true"]')?.focus();
+  }
+};
 
 function showLogin(message = '') {
   sessionRevision++;
   clientes = [];
   cliente.replaceChildren(new Option('Nenhuma empresa disponível', ''));
-  periodo.replaceChildren(new Option('Nenhum período disponível', ''));
+  selectedPeriod = null;
+  renderPeriods([]);
   selectScope();
   showScopeStatus();
   loginStatus.textContent = message;
@@ -298,7 +384,7 @@ function showLogin(message = '') {
   resetCard.classList.add('hidden');
   loginCard.classList.remove('hidden');
   chatCard.classList.add('hidden');
-  logoutBtn.classList.add('hidden');
+  document.body.classList.remove('chat-open');
   internalTools.classList.add('hidden');
 }
 
@@ -410,7 +496,7 @@ async function openChat() {
   const revision = sessionRevision;
   loginCard.classList.add('hidden');
   chatCard.classList.remove('hidden');
-  logoutBtn.classList.remove('hidden');
+  document.body.classList.add('chat-open');
   showScopeStatus('Carregando empresas e períodos…');
   busy = true;
   syncControls();
@@ -473,31 +559,31 @@ function appendMessage(text, author) {
   message.className = 'msg ' + author;
   message.textContent = text;
   messages.appendChild(message);
-  messages.scrollTop = messages.scrollHeight;
+  chatThread.scrollTop = chatThread.scrollHeight;
 }
 
 cliente.onchange = selectClient;
-periodo.onchange = selectScope;
 retryContext.onclick = openChat;
 
 document.getElementById('questionForm').onsubmit = async e => {
   e.preventDefault();
-  if (busy || !pergunta.value.trim() || !periodo.value) return;
-  const question = { pergunta: pergunta.value.trim(), periodId: periodo.value, clientId: cliente.value };
+  if (busy || !pergunta.value.trim() || !selectedPeriod) return;
+  const question = { pergunta: pergunta.value.trim(), periodId: selectedPeriod.id, clientId: cliente.value };
+  const revision = sessionRevision;
   clearPrompt();
   busy = true;
   syncControls();
+  appendMessage(question.pergunta, 'user');
+  pergunta.value = '';
   chatStatus.textContent = 'Consultando o fechamento…';
   try {
     const data = await callChat(question);
     if (!data) return;
-    appendMessage(question.pergunta, 'user');
     appendMessage(data.resposta, 'ai');
     lastQuestion = { ...question, versaoEsperada: data.periodo.versao };
-    pergunta.value = '';
     chatStatus.textContent = '';
   } catch {
-    chatStatus.textContent = 'Não foi possível consultar o fechamento. Tente novamente.';
+    if (revision === sessionRevision) chatStatus.textContent = 'Não foi possível consultar o fechamento. Envie a pergunta novamente.';
   } finally {
     busy = false;
     syncControls();

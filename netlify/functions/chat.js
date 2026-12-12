@@ -1,6 +1,7 @@
 'use strict';
 
 const { randomUUID } = require('node:crypto');
+const KNOWLEDGE = require('../knowledge/indicadores.json');
 
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const JWT = /^[\w-]+\.[\w-]+\.[\w-]+$/;
@@ -128,7 +129,9 @@ function validatedConfig() {
     for (const period of client.periodos) {
       if (!isRecord(period) || typeof period.id !== 'string' || !UUID.test(period.id) ||
           period.id !== period.id.toLowerCase() || !label(period.rotulo) ||
-          !label(period.versao, 60) || periodIds.has(period.id)) throw unavailable();
+          !label(period.versao, 60) ||
+          (period.competencia !== undefined && (typeof period.competencia !== 'string' ||
+            !/^\d{4}-(?:0[1-9]|1[0-2])$/.test(period.competencia))) || periodIds.has(period.id)) throw unavailable();
       periodIds.add(period.id);
     }
   }
@@ -258,6 +261,171 @@ function formatValue(decimal) {
   const [whole, fraction] = decimal.split('.');
   const integer = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return fraction === undefined ? integer : `${integer},${fraction}`;
+}
+
+const MONTHS = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const DECIMAL_PLACES = 40;
+const SCALE = 10n ** BigInt(DECIMAL_PLACES);
+
+function catalogKnowledge(metric) {
+  const names = [metric.indicador, metric.rotulo].map(name =>
+    normalize(name).replace(/ (?:fracao|percentual|dias|brl)$/, ''));
+  return KNOWLEDGE.indicadores.find(entry => names.includes(normalize(entry.rotulo)));
+}
+
+function knowledgePlan(question, catalog, plan) {
+  const text = normalize(question);
+  if (/\b(futuro|previsao|projec\w*|proxim\w*|orcad\w*|meta|estim\w*|semana\w*|trimestre\w*|acumul\w*|ano\w*)\b/.test(text)) return plan;
+
+  const horizon = [...text.matchAll(/\b(\d+|tres|seis|doze) meses\b/g)]
+    .map(([, value]) => ({ tres: 3, seis: 6, doze: 12 }[value] ?? Number(value)));
+  if (horizon.length > 1 || (horizon.length && ![3, 6, 12].includes(horizon[0]))) return plan;
+  const monthComparison = /\b(mes anterior|mes passado|periodo anterior)\b/.test(text);
+  if (horizon.length && (monthComparison || /\b(?:ha (?:\d+|tres|seis|doze) meses|meses atras)\b/.test(text))) return plan;
+  const comparison = horizon[0] || (monthComparison ? 2 : 0);
+
+  const aliasesFor = metric => [metric.rotulo, ...(metric.aliases || []), ...(catalogKnowledge(metric)?.sinonimos || [])]
+    .map(normalize);
+  const named = catalog.filter(metric => aliasesFor(metric).some(alias => ` ${text} `.includes(` ${alias} `)));
+  if (named.length !== 1) return plan;
+  const metric = named[0];
+  const entry = catalogKnowledge(metric);
+  if (!entry) return plan;
+
+  const asksCause = /\b(por que|porque|causa|fator|explica|explicou)\b/.test(text);
+  if (comparison) {
+    const remaining = aliasesFor(metric).sort((a, b) => b.length - a.length).reduce(
+      (query, alias) => query.replaceAll(` ${alias} `, ' '), ` ${text} `
+    );
+    if (Object.entries(TOPICS).some(([topic, config]) => topic !== metric.tema && config.terms.test(remaining))) return plan;
+    return { direct: true, metrics: [metric], gaps: [], entry, comparison, asksCause };
+  }
+  const metricOnly = aliasesFor(metric).some(alias => {
+    const subject = text.replace(/^(?:qual foi o valor de|qual (?:foi|e)|quanto (?:foi|e)|me mostre) (?:o |a |da |do )?/, '')
+      .replace(/ (?:no|do|deste|nesse) periodo(?: selecionado)?$/, '');
+    return alias === text || alias === subject;
+  });
+  if (!plan.direct && !metricOnly) return plan;
+  return { direct: true, metrics: [metric], gaps: [], entry, comparison: 0 };
+}
+
+function monthNumber(period) {
+  const value = normalize(period.competencia ?? period.rotulo);
+  const iso = value.match(/^(\d{4}) (0?[1-9]|1[0-2])$/);
+  if (iso) return Number(iso[1]) * 12 + Number(iso[2]) - 1;
+  const local = value.match(/^(0?[1-9]|1[0-2]) (\d{4})$/);
+  if (local) return Number(local[2]) * 12 + Number(local[1]) - 1;
+  const named = value.match(/^([a-z]+) (?:de )?(\d{4})$/);
+  const month = named ? MONTHS.indexOf(named[1]) : -1;
+  return month === -1 ? null : Number(named[2]) * 12 + month;
+}
+
+function comparisonPeriods(periods, selected, size) {
+  const last = monthNumber(selected);
+  if (last === null) return [];
+  const series = [];
+  for (let month = last - size + 1; month <= last; month++) {
+    const matches = periods.filter(period => monthNumber(period) === month);
+    if (matches.length !== 1) return [];
+    series.push(matches[0]);
+  }
+  return series;
+}
+
+function decimalValue(value) {
+  const [whole, fraction = ''] = value.replace(/^-/, '').split('.');
+  const number = BigInt(whole) * SCALE + BigInt(fraction.padEnd(DECIMAL_PLACES, '0'));
+  return value.startsWith('-') ? -number : number;
+}
+
+function asDecimal(number) {
+  const absolute = number < 0n ? -number : number;
+  const fraction = (absolute % SCALE).toString().padStart(DECIMAL_PLACES, '0').replace(/0+$/, '');
+  return `${number < 0n ? '-' : ''}${absolute / SCALE}${fraction ? '.' + fraction : ''}`;
+}
+
+function isFraction(metric) {
+  return normalize(metric.unidade) === 'fracao' ||
+    (catalogKnowledge(metric)?.id === 'margem_liquida' && /\bfracao$/.test(normalize(metric.indicador)));
+}
+
+function metricValue(number, metric, difference = false) {
+  const fraction = isFraction(metric);
+  const formatted = formatValue(asDecimal(fraction ? number * 100n : number));
+  const sign = difference && number > 0n ? '+' : '';
+  if (metric.moeda) return `${sign}${metric.moeda === 'BRL' ? 'R$' : metric.moeda} ${formatted}`;
+  if (fraction || metric.unidade === '%') return `${sign}${formatted}${difference ? ' p.p.' : '%'}`;
+  return `${sign}${formatted} ${metric.unidade}`;
+}
+
+function fill(template, values) {
+  return template.replace(/\{([a-z_]+)\}/g, (_, key) => values[key]);
+}
+
+function withKnowledge(answer, plan, series, historicalRows) {
+  const current = answer.evidencias[0];
+  if (!plan.entry || !current) return answer;
+  const metric = plan.metrics[0];
+  const models = KNOWLEDGE.modelos;
+  if (isFraction(metric)) current.escalaValor = 'fração decimal; exibição em percentual';
+  const currentNumber = decimalValue(current.valor);
+  const isolated = fill(plan.entry.leitura.valor_isolado, {
+    periodo: answer.periodo.rotulo, valor: metricValue(currentNumber, metric)
+  });
+  if (!plan.comparison) return { ...answer, resposta: isolated };
+
+  const prior = series.slice(0, -1).map(period => {
+    const rows = historicalRows.filter(row => row.period_id === period.id && row.indicador === metric.indicador);
+    return rows.length === 1 && typeof rows[0].valor_texto === 'string' && DECIMAL.test(rows[0].valor_texto)
+      ? { period, value: rows[0].valor_texto } : null;
+  });
+  if (series.length !== plan.comparison || prior.some(item => item === null)) {
+    const gap = {
+      codigo: 'SERIE_COMPARAVEL_INDISPONIVEL',
+      dado: 'Série mensal validada do indicador',
+      impacto: models.janela_indisponivel,
+      impedeConclusao: true
+    };
+    return { ...answer, status: 'parcial', resposta: `${isolated} ${gap.impacto}`, lacunas: [...answer.lacunas, gap] };
+  }
+
+  const numbers = [...prior.map(item => decimalValue(item.value)), currentNumber];
+  const previous = numbers[0];
+  const change = currentNumber - previous;
+  const rose = numbers.some((value, i) => i > 0 && value > numbers[i - 1]);
+  const fell = numbers.some((value, i) => i > 0 && value < numbers[i - 1]);
+  const trajectory = rose && fell ? 'oscilante' : rose ? 'ascendente' : fell ? 'descendente' : 'estável';
+  const direction = change > 0n ? 'alta' : change < 0n ? 'queda' : trajectory === 'oscilante' ? 'oscilante' : 'estavel';
+  const resposta = fill(models.comparacao, {
+    periodo: answer.periodo.rotulo,
+    nome: plan.entry.rotulo.toLocaleLowerCase('pt-BR'),
+    valor: metricValue(currentNumber, metric),
+    valor_inicial: metricValue(previous, metric),
+    periodo_inicial: prior[0].period.rotulo,
+    janela: fill(models.janela[plan.comparison], { trajetoria: trajectory }),
+    variacao: metricValue(change, metric, true),
+    frase_fator: models.fator_indisponivel,
+    comentario: plan.entry.implicacoes[direction]
+  });
+  const gap = {
+    codigo: 'FATOR_NAO_VERIFICADO',
+    dado: 'Abertura conciliada da variação',
+    impacto: models.fator_indisponivel,
+    impedeConclusao: plan.asksCause
+  };
+  const historico = prior.map(({ period, value }, i) => ({
+    ...current,
+    id: `ev_${i + 2}`,
+    periodId: period.id,
+    periodo: period.rotulo,
+    valor: value,
+    fonte: 'Indicadores de fechamento histórico validado'
+  }));
+  return {
+    ...answer, resposta, status: plan.asksCause ? 'parcial' : answer.status,
+    evidencias: [current, ...historico], lacunas: [...answer.lacunas, gap]
+  };
 }
 
 function assess(plan, rows, period) {
@@ -395,7 +563,8 @@ exports.handler = async event => {
       throw new PublicError(409, 'FECHAMENTO_ATUALIZADO', 'O fechamento mudou. Faça uma nova consulta antes de gerar o prompt.');
     }
     const period = { id: approved.id, rotulo: approved.rotulo, versao: approved.versao };
-    const plan = planQuestion(request.pergunta, config.catalogos[client.catalogo]);
+    const catalog = config.catalogos[client.catalogo];
+    const plan = knowledgePlan(request.pergunta, catalog, planQuestion(request.pergunta, catalog));
     const rows = plan.metrics.length ? await readRows(db, token, '/rest/v1/indicators', {
       select: 'indicador,valor_texto:valor::text',
       client_id: `eq.${clientId}`,
@@ -403,7 +572,18 @@ exports.handler = async event => {
       indicador: `in.(${plan.metrics.map(metric => JSON.stringify(metric.indicador)).join(',')})`,
       limit: '80'
     }, signal) : [];
-    const answer = assess(plan, rows, period);
+    let answer = assess(plan, rows, period);
+    if (plan.entry && answer.evidencias.length) {
+      const series = plan.comparison ? comparisonPeriods(client.periodos, approved, plan.comparison) : [];
+      const history = series.length > 1 ? await readRows(db, token, '/rest/v1/indicators', {
+        select: 'period_id,indicador,valor_texto:valor::text',
+        client_id: `eq.${clientId}`,
+        period_id: `in.(${series.slice(0, -1).map(item => item.id).join(',')})`,
+        indicador: `in.(${JSON.stringify(plan.metrics[0].indicador)})`,
+        limit: '80'
+      }, signal).catch(() => []) : [];
+      answer = withKnowledge(answer, plan, series, history);
+    }
 
     if (request.action === 'prompt') {
       return json(200, {

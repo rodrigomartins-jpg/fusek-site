@@ -1,0 +1,91 @@
+{
+  "modelos": {
+    "comparacao": "Em {periodo}, {nome} registrou {valor}, ante {valor_inicial} em {periodo_inicial}. {janela} A variação foi de {variacao}. {frase_fator} {comentario}",
+    "janela": {
+      "2": "A comparação considera o fechamento imediatamente anterior.",
+      "3": "Nos três fechamentos, a trajetória foi {trajetoria}.",
+      "6": "Nos seis fechamentos, a trajetória foi {trajetoria}.",
+      "12": "Nos 12 fechamentos, a trajetória foi {trajetoria}."
+    },
+    "fator_indisponivel": "Os dados disponíveis são insuficientes para identificar o principal fator da variação.",
+    "janela_indisponivel": "A comparação solicitada exige fechamentos consecutivos, validados e com um valor único para o indicador em cada mês."
+  },
+  "indicadores": [
+    {
+      "id": "margem_bruta",
+      "rotulo": "Margem Bruta",
+      "definicao": "Percentual da receita líquida que permanece após a dedução do custo das vendas.",
+      "formula": "(Receita líquida − custo das vendas) ÷ receita líquida × 100, com receita líquida positiva e custo expresso como valor positivo.",
+      "leitura": {
+        "valor_isolado": "Em {periodo}, a margem bruta foi de {valor}. O percentual indica quanto da receita líquida permaneceu após o custo das vendas."
+      },
+      "implicacoes": {
+        "alta": "A maior margem amplia a parcela da receita disponível para cobrir despesas operacionais. O efeito no caixa depende dos prazos de recebimento e pagamento.",
+        "queda": "A menor margem reduz a parcela da receita disponível para cobrir despesas operacionais e pode aumentar a pressão no caixa.",
+        "estavel": "Mesmo com a margem estável, o volume de vendas e os prazos da operação podem alterar a necessidade de capital de giro.",
+        "oscilante": "As oscilações da margem podem ter efeitos diferentes no caixa de cada mês, conforme vendas e prazos."
+      },
+      "perguntas_sugeridas": ["Quanto da variação veio do custo das vendas?", "Quais produtos ou canais mais contribuíram para a mudança da margem bruta?"],
+      "relacionados": ["margem_liquida", "ciclo_de_caixa"],
+      "quando_chamar_analista": ["Variação relevante sem abertura de preços, volumes e custos.", "Mudança na apropriação dos custos."],
+      "sinonimos": ["margem bruta", "percentual de lucro bruto", "quanto sobrou depois do custo das vendas", "margem antes das despesas operacionais"]
+    },
+    {
+      "id": "margem_liquida",
+      "rotulo": "Margem Líquida",
+      "definicao": "Parcela da receita líquida que corresponde ao resultado líquido do período.",
+      "formula": "Resultado líquido ÷ receita líquida, com receita líquida positiva. Multiplicar por 100 para exibir o resultado em percentual.",
+      "leitura": {
+        "valor_isolado": "Em {periodo}, a margem líquida foi de {valor}. O indicador mede a rentabilidade após custos, despesas, resultado financeiro e tributos sobre o lucro."
+      },
+      "implicacoes": {
+        "alta": "A rentabilidade aumentou. O efeito no caixa depende dos prazos e da composição do resultado.",
+        "queda": "A perda de rentabilidade reduz a folga do resultado e requer leitura conjunta com a geração de caixa.",
+        "estavel": "A estabilidade da margem líquida pode coexistir com mudanças no caixa operacional.",
+        "oscilante": "A oscilação do resultado por unidade de receita merece leitura conjunta com o caixa operacional de cada mês."
+      },
+      "perguntas_sugeridas": ["Qual linha da DRE mais afetou a margem líquida?", "Quanto do resultado líquido se converteu em caixa operacional?"],
+      "relacionados": ["margem_bruta", "necessidade_de_capital_de_giro"],
+      "quando_chamar_analista": ["Prejuízo recorrente.", "Divergência relevante entre resultado líquido e caixa operacional."],
+      "sinonimos": ["margem liquida", "percentual de lucro liquido", "quanto sobrou da receita depois de todas as despesas"]
+    },
+    {
+      "id": "ciclo_de_caixa",
+      "rotulo": "Ciclo de Caixa",
+      "definicao": "Prazo líquido estimado entre o pagamento aos fornecedores e o recebimento das vendas, com o estoque incluído.",
+      "formula": "Prazo médio de estoque + prazo médio de recebimento − prazo médio de pagamento, em bases equivalentes.",
+      "leitura": {
+        "valor_isolado": "Em {periodo}, o ciclo de caixa foi de {valor}. O prazo indica o intervalo líquido da operação e ajuda a avaliar por quanto tempo ela exige financiamento."
+      },
+      "implicacoes": {
+        "alta": "Um ciclo mais longo tende a prolongar a aplicação de recursos na operação.",
+        "queda": "Um ciclo mais curto pode reduzir a pressão no caixa, conforme a origem da mudança.",
+        "estavel": "O prazo estável pode coexistir com maior necessidade de capital de giro quando cresce o volume da operação.",
+        "oscilante": "A alternância dos prazos pode concentrar necessidades de caixa em meses específicos."
+      },
+      "perguntas_sugeridas": ["Qual prazo mais contribuiu para a mudança no ciclo de caixa?", "A mudança veio de estoques, recebimentos ou pagamentos?"],
+      "relacionados": ["necessidade_de_capital_de_giro"],
+      "quando_chamar_analista": ["Mudança de prazo ligada a obrigações em atraso.", "Necessidade de converter dias em valor financeiro sem abertura por componente."],
+      "sinonimos": ["ciclo de caixa", "ciclo financeiro em dias", "tempo entre pagar fornecedores e receber vendas"]
+    },
+    {
+      "id": "necessidade_de_capital_de_giro",
+      "rotulo": "Necessidade de Capital de Giro",
+      "definicao": "Diferença entre os ativos e os passivos circulantes operacionais no fechamento.",
+      "formula": "Ativo circulante operacional − passivo circulante operacional, conforme a classificação das contas adotada pela Fušek.",
+      "leitura": {
+        "valor_isolado": "Em {periodo}, a necessidade de capital de giro foi de {valor}. O saldo mede quanto a operação absorve ou financia, conforme a posição de seus ativos e passivos operacionais."
+      },
+      "implicacoes": {
+        "alta": "A alta indica maior aplicação líquida de recursos na operação e pode aumentar a pressão no caixa.",
+        "queda": "A redução pode aliviar a demanda de caixa, conforme a realização dos ativos e a regularidade dos pagamentos.",
+        "estavel": "Um saldo estável pode coexistir com pressão no caixa quando os pagamentos vencem antes dos recebimentos.",
+        "oscilante": "As oscilações indicam mudanças na necessidade de financiamento da operação entre fechamentos."
+      },
+      "perguntas_sugeridas": ["Quanto da necessidade de capital de giro vem dos estoques?", "A mudança veio de prazos ou do volume da operação?"],
+      "relacionados": ["ciclo_de_caixa", "margem_liquida"],
+      "quando_chamar_analista": ["Variação relevante sem conciliação por conta.", "Dúvida na classificação de adiantamentos ou de obrigações financeiras."],
+      "sinonimos": ["necessidade de capital de giro", "ncg", "quanto capital de giro a operacao exige"]
+    }
+  ]
+}
