@@ -146,7 +146,7 @@ test('restrições e respostas do chat', async t => {
     ]);
     assert.equal(cash.status, 'suficiente');
     assert.equal(cash.evidencias[0].valor, '0.00');
-    assert.match(cash.resposta, /BRL 0,00/);
+    assert.match(cash.resposta, /R\$ 0,00/);
     assert.equal(margin.status, 'suficiente');
     assert.equal(margin.evidencias[0].valor, '24.500000000000000001');
     assert.notEqual(cash.evidencias[0].id + cash.evidencias[0].rotulo, margin.evidencias[0].id + margin.evidencias[0].rotulo);

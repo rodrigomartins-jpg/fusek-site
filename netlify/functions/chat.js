@@ -350,11 +350,25 @@ function isFraction(metric) {
     (catalogKnowledge(metric)?.id === 'margem_liquida' && /\bfracao$/.test(normalize(metric.indicador)));
 }
 
+function formatCurrency(number) {
+  const negative = number < 0n;
+  const absolute = negative ? -number : number;
+  const centsScale = SCALE / 100n;
+  let cents = absolute / centsScale;
+  if ((absolute % centsScale) * 2n >= centsScale) cents += 1n;
+  const whole = (cents / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${negative && cents !== 0n ? '-' : ''}${whole},${(cents % 100n).toString().padStart(2, '0')}`;
+}
+
+function currencyLabel(metric) {
+  return metric.moeda === 'BRL' ? 'R$' : metric.moeda;
+}
+
 function metricValue(number, metric, difference = false) {
   const fraction = isFraction(metric);
-  const formatted = formatValue(asDecimal(fraction ? number * 100n : number));
+  const formatted = metric.moeda ? formatCurrency(number) : formatValue(asDecimal(fraction ? number * 100n : number));
   const sign = difference && number > 0n ? '+' : '';
-  if (metric.moeda) return `${sign}${metric.moeda === 'BRL' ? 'R$' : metric.moeda} ${formatted}`;
+  if (metric.moeda) return `${sign}${currencyLabel(metric)} ${formatted}`;
   if (fraction || metric.unidade === '%') return `${sign}${formatted}${difference ? ' p.p.' : '%'}`;
   return `${sign}${formatted} ${metric.unidade}`;
 }
@@ -407,7 +421,7 @@ function withKnowledge(answer, plan, series, historicalRows) {
     variacao: metricValue(change, metric, true),
     frase_fator: models.fator_indisponivel,
     comentario: plan.entry.implicacoes[direction]
-  });
+  }).replace(/\.{2,}(?=\s|$)/g, '.');
   const gap = {
     codigo: 'FATOR_NAO_VERIFICADO',
     dado: 'Abertura conciliada da variação',
@@ -466,8 +480,10 @@ function assess(plan, rows, period) {
     });
   }
   const facts = evidencias.map(evidence => {
+    const metric = plan.metrics.find(item => item.rotulo === evidence.rotulo);
+    if (metric) return `${evidence.rotulo}: ${metricValue(decimalValue(evidence.valor), metric)}.`;
     const value = formatValue(evidence.valor);
-    if (evidence.moeda) return `${evidence.rotulo}: ${evidence.moeda} ${value}.`;
+    if (evidence.moeda) return `${evidence.rotulo}: ${evidence.moeda === 'BRL' ? 'R$' : evidence.moeda} ${value}.`;
     return `${evidence.rotulo}: ${value}${evidence.unidade === '%' ? '%' : ` ${evidence.unidade}`}.`;
   });
   const status = evidencias.length ? (plan.direct && !lacunas.length ? 'suficiente' : 'parcial') : 'insuficiente';
@@ -485,6 +501,38 @@ function assess(plan, rows, period) {
     evidencias,
     lacunas,
     perguntaComplementar
+  };
+}
+
+const OUT_OF_SCOPE = [
+  {
+    codigo: 'FORA_DO_ESCOPO_CONTABILIDADE_OFICIAL',
+    terms: /\b(declaracao (?:de |do )?(?:ir|irpf|irpj|imposto de renda)|imposto de renda|irpf|irpj|assin\w* (?:o |do |de |no )?balanco|balanco assin\w*|apura(?:cao|r) (?:de |dos |das )?(?:impostos?|tributos?)|guias? de (?:impostos?|tributos?)|escrituracao (?:contabil|fiscal)|obrigacoes acessorias|sped|dctf\w*|defis|pgdas\w*|das do simples|emissao de notas? fiscais?|emitir notas? fiscais?|abrir empresa|abertura de empresa)\b/,
+    resposta: 'A Consulta de IA da Área do Cliente atende exclusivamente à leitura dos indicadores do diagnóstico financeiro da empresa no período selecionado. Demandas de natureza fiscal, declarações e documentos oficiais não fazem parte deste canal e devem ser tratadas diretamente com o profissional responsável por essas obrigações. Para consultar um indicador, como margem, ciclo de caixa ou necessidade de capital de giro, basta indicá-lo na pergunta.'
+  },
+  {
+    codigo: 'FORA_DO_ESCOPO_GARANTIA_DE_RESULTADO',
+    terms: /\b((garanta|garantam|garante que|garantem que|garantir que|garantia de (?:lucro|resultado|retorno|ganho)|(?:lucro|resultado|retorno|ganho) garantid[oa])|promet\w*|certeza de (?:lucro|ganho|retorno))\b/,
+    resposta: 'A Consulta de IA da Área do Cliente não oferece garantia nem promessa de resultado financeiro. O canal apresenta a leitura dos indicadores do diagnóstico financeiro da empresa no período selecionado, com base nos fechamentos disponíveis. Para consultar um indicador, como margem, ciclo de caixa ou necessidade de capital de giro, basta indicá-lo na pergunta.'
+  }
+];
+
+function outOfScopeAnswer(question, period) {
+  const text = normalize(question);
+  const rule = OUT_OF_SCOPE.find(item => item.terms.test(text));
+  if (!rule) return null;
+  return {
+    status: 'fora_do_escopo',
+    resposta: rule.resposta,
+    periodo: period,
+    evidencias: [],
+    lacunas: [{
+      codigo: rule.codigo,
+      dado: 'Pergunta sobre indicador do diagnóstico financeiro.',
+      impacto: 'A solicitação está fora do escopo da Consulta de IA da Área do Cliente.',
+      impedeConclusao: true
+    }],
+    perguntaComplementar: 'Qual indicador você quer consultar no período selecionado?'
   };
 }
 
@@ -563,6 +611,16 @@ exports.handler = async event => {
       throw new PublicError(409, 'FECHAMENTO_ATUALIZADO', 'O fechamento mudou. Faça uma nova consulta antes de gerar o prompt.');
     }
     const period = { id: approved.id, rotulo: approved.rotulo, versao: approved.versao };
+    const refusal = outOfScopeAnswer(request.pergunta, period);
+    if (refusal) {
+      if (request.action === 'prompt') {
+        return json(200, {
+          schemaVersion: 1, requestId, promptVersion: PROMPT_VERSION,
+          promptAnalista: analystPrompt(request.pergunta, refusal)
+        });
+      }
+      return json(200, { schemaVersion: 1, requestId, ...refusal });
+    }
     const catalog = config.catalogos[client.catalogo];
     const plan = knowledgePlan(request.pergunta, catalog, planQuestion(request.pergunta, catalog));
     const rows = plan.metrics.length ? await readRows(db, token, '/rest/v1/indicators', {
