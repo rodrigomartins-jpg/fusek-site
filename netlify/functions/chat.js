@@ -403,7 +403,7 @@ function unsignedPercent(change, previous) {
 }
 
 // Narrativa executiva: direção verbal conforme o sinal e a unidade, sem sinal redundante.
-function narrativeChange(change, metric, { previous = null, percent = false, list = false } = {}) {
+function narrativeChange(change, metric, { previous = null, current = null, percent = false, list = false } = {}) {
   if (change === 0n) {
     if (isFraction(metric) || metric.unidade === '%') return 'permaneceu estável (0 p.p.)';
     if (metric.moeda) return 'permaneceu estável (sem variação)';
@@ -412,10 +412,36 @@ function narrativeChange(change, metric, { previous = null, percent = false, lis
   const up = change > 0n;
   const verb = isFraction(metric) || metric.unidade === '%' ? (up ? 'avanço' : 'recuo') : (up ? 'aumento' : 'redução');
   let phrase = `${verb} de ${unsignedMagnitude(change, metric)}`;
-  if (percent && previous !== null && previous > 0n) {
+  // Percentual apenas com base anterior positiva e sem inversão de sinal.
+  if (percent && previous !== null && previous > 0n && (current === null || current >= 0n)) {
     phrase += list ? `, ou ${unsignedPercent(change, previous)}` : ` (${unsignedPercent(change, previous)})`;
   }
   return phrase;
+}
+
+// Sinal entre períodos: inversão (negativo para positivo ou o inverso), base anterior negativa ou zerada.
+function signIssue(previous, current) {
+  if ((previous < 0n && current > 0n) || (previous > 0n && current < 0n)) {
+    return previous < 0n ? 'neg_pos' : 'pos_neg';
+  }
+  if (previous === 0n) return 'zero';
+  if (previous < 0n) return 'negativa';
+  return null;
+}
+
+function signNote(issue, period, percentMetric, list = false) {
+  if (issue === 'neg_pos' || issue === 'pos_neg') {
+    const from = issue === 'neg_pos' ? 'de negativo para positivo' : 'de positivo para negativo';
+    return percentMetric
+      ? `${list ? '' : 'com '}inversão de sinal (${from}); por isso, a variação percentual não se aplica.`
+      : `houve inversão de sinal (${from}).`;
+  }
+  if (issue === 'negativa' && percentMetric) {
+    return list
+      ? 'A base anterior é negativa, por isso a variação percentual não foi calculada.'
+      : 'A variação percentual não foi calculada porque a base anterior é negativa.';
+  }
+  return '';
 }
 
 // Recorte temporal explícito da frase comparativa.
@@ -537,14 +563,19 @@ function withKnowledge(answer, plan, series, historicalRows, diagnostics = null)
   const direction = change > 0n ? 'alta' : change < 0n ? 'queda' : trajectory === 'oscilante' ? 'oscilante' : 'estavel';
   const percentAllowed = !isFraction(metric) && metric.unidade !== '%';
   const zeroBase = previous === 0n;
-  const phrase = narrativeChange(change, metric, { previous, percent: percentAllowed });
+  const issue = signIssue(previous, currentNumber);
+  const flagged = issue !== null;
+  const phrase = narrativeChange(change, metric, { previous, current: currentNumber, percent: percentAllowed });
   const frame = comparisonFrame(pair ? (plan.frame ?? 'par') : frameForSize(plan.comparison),
     prior[0].period.rotulo, answer.periodo.rotulo);
-  const variacao = change === 0n ? `${phrase} ${frame}.` : `Houve ${phrase} ${frame}.`;
+  const note = issue === 'neg_pos' || issue === 'pos_neg' || issue === 'negativa'
+    ? signNote(issue, prior[0].period.rotulo, percentAllowed) : '';
+  const variacao = (change === 0n ? `${phrase} ${frame}` : `Houve ${phrase} ${frame}`) +
+    (note ? (issue === 'neg_pos' || issue === 'pos_neg' ? `, ${note}` : `. ${note}`) : '.');
   const comentario = zeroBase
     ? [fill(models.base_zerada, { periodo_inicial: prior[0].period.rotulo }), percentAllowed ? models.base_zerada_percentual : '']
       .filter(Boolean).join(' ')
-    : plan.entry.implicacoes[direction];
+    : flagged ? '' : plan.entry.implicacoes[direction];
   const resposta = fill(models.comparacao, {
     periodo: answer.periodo.rotulo,
     nome: withArticle(plan.entry.rotulo),
@@ -562,6 +593,21 @@ function withKnowledge(answer, plan, series, historicalRows, diagnostics = null)
     impacto: models.fator_indisponivel,
     impedeConclusao: plan.asksCause
   }];
+  if (issue === 'neg_pos' || issue === 'pos_neg') {
+    lacunas.push({
+      codigo: 'INVERSAO_DE_SINAL',
+      dado: `Sinal de ${metric.rotulo} entre ${prior[0].period.rotulo} e ${answer.periodo.rotulo}`,
+      impacto: 'A inversão de sinal impede a leitura da variação em termos percentuais.',
+      impedeConclusao: false
+    });
+  } else if (issue === 'negativa') {
+    lacunas.push({
+      codigo: 'BASE_ANTERIOR_NEGATIVA',
+      dado: `Valor de ${metric.rotulo} em ${prior[0].period.rotulo}`,
+      impacto: 'A base anterior é negativa, por isso a variação percentual não é calculada.',
+      impedeConclusao: false
+    });
+  }
   if (zeroBase) {
     lacunas.push({
       codigo: 'BASE_ANTERIOR_ZERADA',
@@ -579,7 +625,7 @@ function withKnowledge(answer, plan, series, historicalRows, diagnostics = null)
     fonte: 'Indicadores de fechamento histórico validado'
   }));
   return {
-    ...answer, resposta, status: plan.asksCause || zeroBase ? 'parcial' : answer.status,
+    ...answer, resposta, status: plan.asksCause || flagged ? 'parcial' : answer.status,
     evidencias: [current, ...historico], lacunas
   };
 }
@@ -985,15 +1031,29 @@ function growthSummaryAnswer(metrics, revenue, rows, base, current, frameKind = 
     const latest = decimalValue(now);
     const change = latest - previous;
     const percent = !isFraction(metric) && metric.unidade !== '%';
-    const variation = narrativeChange(change, metric, { previous, percent, list: true });
-    const mainPhrase = narrativeChange(change, metric, { previous, percent });
+    const variation = narrativeChange(change, metric, { previous, current: latest, percent, list: true });
+    const mainPhrase = narrativeChange(change, metric, { previous, current: latest, percent });
+    const issue = signIssue(previous, latest);
     if (previous === 0n) {
       lacunas.push({
         codigo: 'BASE_ANTERIOR_ZERADA', dado: `Valor de ${metric.rotulo} em ${base.rotulo}`,
         impacto: 'O período de referência está zerado na base e precisa ser conferido.', impedeConclusao: metric === revenue
       });
+    } else if (issue === 'neg_pos' || issue === 'pos_neg') {
+      lacunas.push({
+        codigo: 'INVERSAO_DE_SINAL', dado: `Sinal de ${metric.rotulo} entre ${base.rotulo} e ${current.rotulo}`,
+        impacto: 'A inversão de sinal impede a leitura da variação em termos percentuais.', impedeConclusao: false
+      });
+    } else if (issue === 'negativa') {
+      lacunas.push({
+        codigo: 'BASE_ANTERIOR_NEGATIVA', dado: `Valor de ${metric.rotulo} em ${base.rotulo}`,
+        impacto: 'A base anterior é negativa, por isso a variação percentual não é calculada.', impedeConclusao: false
+      });
     }
-    return { now: metricValue(latest, metric), before: metricValue(previous, metric), variation, mainPhrase, change, zero: previous === 0n };
+    return {
+      now: metricValue(latest, metric), before: metricValue(previous, metric), variation, mainPhrase, change,
+      zero: previous === 0n, issue, percent
+    };
   };
   const main = compare(revenue);
   const article = withArticle(revenue.rotulo);
@@ -1008,18 +1068,24 @@ function growthSummaryAnswer(metrics, revenue, rows, base, current, frameKind = 
       (main.change === 0n ? `${main.mainPhrase.charAt(0).toLocaleUpperCase('pt-BR') + main.mainPhrase.slice(1)} ${frame}.` : `Houve ${main.mainPhrase} ${frame}.`);
     if (main.zero) {
       mainText += ` ${fill(models.base_zerada, { periodo_inicial: base.rotulo })} ${models.base_zerada_percentual}`;
+    } else if (main.issue) {
+      const note = signNote(main.issue, base.rotulo, main.percent);
+      mainText = main.issue === 'negativa' ? `${mainText} ${note}` : `${mainText.slice(0, -1)}, ${note}`;
     }
   }
   const others = metrics.filter(metric => metric !== revenue).map(metric => {
     const line = compare(metric);
     if (line.missing) return `• ${metric.rotulo}: sem valor numérico utilizável em ${listLabels(line.missing)}.`;
-    return `• ${metric.rotulo}: ${line.now} em ${current.rotulo} ante ${line.before} em ${base.rotulo} (${line.variation}).` +
-      (line.zero ? ' A base anterior está zerada e merece conferência.' : '');
+    const note = line.zero ? ' A base anterior está zerada e merece conferência.'
+      : line.issue ? ` ${signNote(line.issue, base.rotulo, line.percent, true)}` : '';
+    const inversion = line.issue === 'neg_pos' || line.issue === 'pos_neg';
+    return `• ${metric.rotulo}: ${line.now} em ${current.rotulo} ante ${line.before} em ${base.rotulo} (${line.variation}` +
+      (inversion ? `; ${note.trim()})` : `).${note}`);
   });
   const resposta = [header, mainText, ...(others.length ? ['Demais indicadores no mesmo intervalo:', ...others] : [])]
     .join('\n').replace(/\.{2,}(?=\s|$)/g, '.');
   return {
-    status: !main.missing && !main.zero ? 'suficiente' : 'parcial',
+    status: !main.missing && !main.zero && !main.issue ? 'suficiente' : 'parcial',
     resposta,
     periodo: current,
     evidencias,

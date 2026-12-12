@@ -49,7 +49,11 @@ const SCENARIOS = {
   atual_nulo: { months: ALL, values: { receita_liquida: { 12: null } } },
   buraco_meio: { months: ALL.filter(month => month !== 10) },
   buraco_grande: { months: [7, 12] },
-  sem_receita: { months: ALL, catalog: 'sem_receita' }
+  sem_receita: { months: ALL, catalog: 'sem_receita' },
+  sinal_neg_pos: { months: ALL, values: { saldo_caixa: { 11: '-10000' }, receita_liquida: { 11: '-10000' } } },
+  sinal_pos_neg: { months: ALL, values: { saldo_caixa: { 11: '10000', 12: '-20000' }, receita_liquida: { 11: '10000', 12: '-20000' } } },
+  base_negativa: { months: ALL, values: { saldo_caixa: { 11: '-50000', 12: '-20000' }, receita_liquida: { 11: '-50000', 12: '-20000' } } },
+  margem_neg_pos: { months: ALL, values: { margem_liquida: { 11: '-0.02', 12: '0.03' } } }
 };
 
 function token(kind) {
