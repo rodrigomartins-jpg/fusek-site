@@ -31,6 +31,8 @@ Termos-chave:
 - [Fator R no Simples Nacional: quanto o pró-labore pode mudar o imposto da empresa?](https://fusek.com.br/insights/fator-r-simples-nacional-pro-labore/): Com Fator R de pelo menos 28%, várias atividades de serviço pagam pelo Anexo III; abaixo disso, pelo Anexo V. Veja quando aumentar o pró-labore compensa.
 - [MEI ultrapassou o limite de faturamento: o que fazer para migrar para ME?](https://fusek.com.br/insights/mei-ultrapassou-limite-faturamento-migrar-para-me/): O teto do MEI é de R$ 81 mil em 2026 e passa a R$ 110 mil em 2027. Veja o prazo para avisar a Receita e o que muda conforme o tamanho do excesso.
 - [Nota fiscal de serviços no Simples Nacional: o que mudou com o Emissor Nacional?](https://fusek.com.br/insights/nota-fiscal-servicos-simples-nacional-emissor-nacional/): Desde 1º de novembro de 2026, ME e EPP do Simples emitem a NFS-e pelo Emissor Nacional. Veja onde a troca costuma dar erro e o efeito no caixa.
+- [O que um BPO financeiro faz e o que continua com o empresário?](https://fusek.com.br/insights/bpo-financeiro-o-que-faz/): O BPO assume a rotina do financeiro, e as decisões continuam com o empresário. Veja o que entra no escopo, quem pode mexer no dinheiro e o que receber no fechamento.
+- [Como fazer conciliação bancária quando o extrato e o controle não batem?](https://fusek.com.br/insights/conciliacao-bancaria-extrato-nao-bate/): Uma diferença de R$ 420 entre extrato e controle tinha três origens. Veja como conciliar conta por conta e documentar cada pendência.
 
 ## Contato e dados da empresa
 
