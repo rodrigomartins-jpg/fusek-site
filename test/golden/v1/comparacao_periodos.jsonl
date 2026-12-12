@@ -1,0 +1,10 @@
+{"id": "cp01", "pergunta": "Compare o faturamento com o mês anterior", "esperado": {"status": "suficiente", "periodo": "12/2026", "numeros": ["+R$ 5.000,50", "+3,70%", "R$ 135.000,00"]}}
+{"id": "cp02", "pergunta": "Compare a receita de 03/2026 com 06/2026", "esperado": {"status": "suficiente", "periodo": "06/2026", "contem": ["Comparação entre 03/2026 e 06/2026, conforme citado na pergunta."], "numeros": ["+R$ 10.000,00", "+9,09%"]}}
+{"id": "cp03", "pergunta": "Compare 01/2026 com 07/2026 na margem bruta", "esperado": {"status": "suficiente", "periodo": "07/2026", "contem": ["37%, ante 41% em 01/2026"], "numeros": ["-4 p.p."], "naoContem": ["33%"]}}
+{"id": "cp04", "pergunta": "Compare 01/2026 com 12/2026", "esperado": {"status": "suficiente", "periodo": "12/2026", "contem": ["comparando 12/2026 com 01/2026"], "numeros": ["+R$ 40.000,50", "+40,00%"]}}
+{"id": "cp05", "pergunta": "Compare a NCG com o mês anterior", "esperado": {"status": "suficiente", "periodo": "12/2026", "numeros": ["+R$ 15.000,50", "+8,33%", "R$ 180.000,00"]}}
+{"id": "cp06", "pergunta": "Compare o saldo de caixa com o mês anterior", "esperado": {"status": "suficiente", "periodo": "12/2026", "numeros": ["-R$ 8.000,00", "-20,00%"]}}
+{"id": "cp07", "pergunta": "Como evoluiu a margem bruta nos últimos 3 meses?", "esperado": {"status": "suficiente", "periodo": "12/2026", "contem": ["33%, ante 35% em 10/2026", "descendente"], "numeros": ["-2 p.p."]}}
+{"id": "cp08", "pergunta": "Compare a margem líquida com 3 meses atrás", "esperado": {"status": "suficiente", "periodo": "12/2026", "contem": ["6%, ante 9% em 09/2026", "fechamentos de 09/2026 e 12/2026"], "numeros": ["-3 p.p."]}}
+{"id": "cp09", "pergunta": "Qual foi a margem bruta em 07/2026?", "esperado": {"status": "suficiente", "periodo": "07/2026", "contem": ["Em 07/2026, a margem bruta foi de 37%", "O período selecionado na tela é 12/2026."], "naoContem": ["33%"]}}
+{"id": "cp10", "pergunta": "Qual foi a receita em julho?", "esperado": {"status": "suficiente", "periodo": "07/2026", "numeros": ["R$ 118.000,00"], "naoContem": ["R$ 140.000,50"]}}

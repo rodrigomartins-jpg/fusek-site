@@ -1,0 +1,8 @@
+{"id": "at01", "pergunta": "marjem bruta", "esperado": {"status": "suficiente", "periodo": "12/2026", "contem": ["Indicador considerado: Margem Bruta, a partir de \"marjem bruta\"."], "numeros": ["33%"]}}
+{"id": "at02", "pergunta": "Qual o faturamnto?", "esperado": {"status": "suficiente", "periodo": "12/2026", "contem": ["Indicador considerado: Receita líquida"], "numeros": ["R$ 140.000,50"]}}
+{"id": "at03", "pergunta": "cilo de caxa", "esperado": {"status": "suficiente", "periodo": "12/2026", "contem": ["Indicador considerado: Ciclo de Caixa"], "numeros": ["67 dias"]}}
+{"id": "at04", "pergunta": "Qual a ncj?", "esperado": {"status": "suficiente", "periodo": "12/2026", "contem": ["Indicador considerado: Necessidade de Capital de Giro"], "numeros": ["R$ 195.000,50"]}}
+{"id": "at05", "pergunta": "margen liquida", "esperado": {"status": "suficiente", "periodo": "12/2026", "contem": ["Indicador considerado: Margem Líquida"], "numeros": ["6%"]}}
+{"id": "at06", "pergunta": "Me ajuda?", "esperado": {"status": "insuficiente", "periodo": "12/2026", "lacunas": ["PERGUNTA_SEM_CORRESPONDENCIA"], "contem": ["Exemplos:", "• Qual foi a receita líquida em 12/2026?", "• Como evoluiu a margem bruta nos últimos 6 meses?", "• Compare a margem líquida com o mês anterior."]}}
+{"id": "at07", "pergunta": "Qual o preço do dólar?", "esperado": {"status": "insuficiente", "periodo": "12/2026", "abstencao": true, "lacunas": ["PERGUNTA_SEM_CORRESPONDENCIA"], "contem": ["Exemplos:"]}}
+{"id": "at08", "pergunta": "visão geral", "esperado": {"status": "suficiente", "periodo": "12/2026", "contem": ["Resumo dos indicadores de 12/2026:"]}}

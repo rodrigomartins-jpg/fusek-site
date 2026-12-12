@@ -78,7 +78,7 @@ test('resposta comparativa termina com um único ponto quando a variação está
     assert.doesNotMatch(data.resposta, /\.\.(?!\.)/);
   }
   const money = await ask('A NCG aumentou em relação ao mês anterior?');
-  assert.match(money.resposta, /A variação foi de \+R\$ 15\.000,50\. Os dados/);
+  assert.match(money.resposta, /A variação foi de \+R\$ 15\.000,50, ou \+8,33% sobre R\$ 180\.000,00\. Os dados/);
   assert.doesNotMatch(money.resposta, /\.\.(?!\.)/);
 });
 

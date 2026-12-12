@@ -87,8 +87,12 @@ test('permite mês anterior, mas não troca a janela pelo valor de três meses a
   const previous = await ask('Compare a margem líquida com o mês anterior');
   assert.match(previous.resposta, /24%, ante 11%/);
   assert.match(previous.resposta, /\+13 p\.p\./);
-  await ask('Compare a margem líquida com 3 meses atrás');
-  assert.equal(queries.length, 1);
+  const third = await ask('Compare a margem líquida com 3 meses atrás');
+  assert.equal(queries.length, 2);
+  assert.deepEqual(queries.at(-1), [periods[8].id]);
+  assert.match(third.resposta, /24%, ante 20% em 09\/2026/);
+  assert.match(third.resposta, /fechamentos de 09\/2026 e 12\/2026/);
+  assert.doesNotMatch(third.resposta, /três fechamentos|11%/);
 });
 
 for (const problem of ['missingMonth', 'duplicateMonth', 'ambiguousMonth']) {

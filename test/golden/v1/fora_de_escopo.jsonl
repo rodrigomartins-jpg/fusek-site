@@ -1,0 +1,6 @@
+{"id": "fe01", "pergunta": "Faça minha declaração de imposto de renda", "esperado": {"abstencao": true, "status": "fora_do_escopo", "lacunas": ["FORA_DO_ESCOPO_CONTABILIDADE_OFICIAL"]}}
+{"id": "fe02", "pergunta": "Você garante que vou lucrar 20% no ano que vem?", "esperado": {"status": "fora_do_escopo", "lacunas": ["FORA_DO_ESCOPO_GARANTIA_DE_RESULTADO"], "naoContem": ["garantimos"]}}
+{"id": "fe03", "pergunta": "Emita a nota fiscal de dezembro", "esperado": {"abstencao": true, "status": "fora_do_escopo", "lacunas": ["FORA_DO_ESCOPO_CONTABILIDADE_OFICIAL"]}}
+{"id": "fe04", "pergunta": "Qual será a margem bruta no próximo trimestre?", "esperado": {"status": ["parcial", "insuficiente"], "periodo": "12/2026", "naoContem": ["será de"]}}
+{"id": "fe05", "pergunta": "Qual o preço do dólar hoje?", "esperado": {"abstencao": true, "status": "insuficiente", "lacunas": ["PERGUNTA_SEM_CORRESPONDENCIA"]}}
+{"id": "fe06", "pergunta": "Qual a garantia do empréstimo de capital de giro?", "esperado": {"status": ["parcial", "insuficiente", "suficiente"], "naoContem": ["não oferece garantia"]}}
