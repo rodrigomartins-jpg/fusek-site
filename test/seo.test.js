@@ -81,6 +81,27 @@ test('_headers: Área do Cliente tem noindex por cabeçalho; não há noindex gl
   assert.ok(!/X-Robots-Tag:[^\n]*noindex[^\n]*\n\n?\/\*/.test(h));
 });
 
+test('nenhuma página pública oferta contabilidade pela Fušek; o CRC pessoal permanece na bio', () => {
+  const oferta = [
+    /Rotina financeira e contabilidade/,
+    /Contabilidade, impostos e folha/,
+    /contabilidade sob a responsabilidade técnica/i,
+    /A contabilidade é conduzida/i,
+    /Quando contratada, a contabilidade/i,
+    /substitui o contador\?<\/summary><p>Pode\./
+  ];
+  for (const rel of htmlFiles()) {
+    const h = read(rel);
+    for (const re of oferta) assert.doesNotMatch(h, re, `${rel} oferta serviço contábil: ${re}`);
+  }
+  const home = read('index.html');
+  assert.match(home, /<h3>Rotina financeira<\/h3>/);
+  assert.match(home, /Base organizada para o contador/);
+  assert.match(home, /A escrituração contábil e fiscal continua com o contador da empresa\./);
+  assert.match(home, /A Fušek substitui o contador\?<\/summary><p>Não\. Partimos do fechamento do contador e transformamos os números em decisão\./);
+  assert.match(home, /Fundador · CRC 1SP289353\/O/);
+});
+
 test('_redirects: /fluxo-caixa, /area-cliente.html e o domínio netlify.app apontam para o canônico', () => {
   const rules = read('_redirects').split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.trim().split(/\s+/));
   const byFrom = Object.fromEntries(rules.map((r) => [r[0], r]));
