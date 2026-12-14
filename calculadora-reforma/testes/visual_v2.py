@@ -12,7 +12,7 @@ CEN=[
  ('servicos-presumido',{'atividade':'servicos','regime':'Presumido'},{'faturamento':'100.000','compras':'15.000','iss':'5'},{'margem':'15'}),
  ('industria-real',{'atividade':'industria','regime':'Real'},{'faturamento':'1.000.000','compras':'600.000','icmsInterno':'18'},{'margem':'8','ipi':'5','icmsCompras':'12','pmr':'45'}),
  ('mista-real',{'atividade':'mista','regime':'Real'},{'faturamento':'200.000','compras':'100.000','pServ':'40','pServC':'25'},{'margem':'10','issR':'5','icmsInternoR':'18'}),
- ('servicos-simples',{'atividade':'servicos','regime':'Simples'},{'faturamento':'60.000','compras':'8.000','folha12':'100.000'},{'margem':'15'}),
+ ('servicos-simples',{'atividade':'servicos','regime':'Simples','enq':'FR'},{'faturamento':'60.000','compras':'8.000','folha12':'100.000'},{'margem':'15'}),
 ]
 out=[]
 with sync_playwright() as p:
@@ -24,10 +24,11 @@ with sync_playwright() as p:
             pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
             pg.on('pageerror', lambda e: errs.append(str(e)))
             pg.goto(URL)
+            pg.click('details.mais > summary')
             for k,v in sel.items(): pg.select_option('#'+k, v)
             for k,v in vis.items(): pg.fill('#'+k, v)
-            pg.click('details.mais > summary')
             for k,v in ref.items(): pg.fill('#'+k, v)
+            pg.check('#referencia')
             pg.click('button[type=submit]')
             pg.wait_for_timeout(400)
             pg.evaluate("document.querySelector('details.mais').open=false")
@@ -50,6 +51,7 @@ with sync_playwright() as p:
      ('folha-ausente-fator-r',{'atividade':'servicos','regime':'Simples'},{'faturamento':'60.000','compras':'8.000','folha12':''},'olha'),
      ('mista-sem-receita',{'atividade':'mista','regime':'Presumido'},{'faturamento':'100.000','compras':'50.000','pServ':'','pServC':'30'},'estimativa é sua'),
      ('mista-sem-compras',{'atividade':'mista','regime':'Real'},{'faturamento':'100.000','compras':'50.000','pServ':'40','pServC':''},'estimativa é sua'),
+     ('icms-em-branco',{'atividade':'comercio','regime':'Presumido'},{'faturamento':'100.000','compras':'60.000','icmsInterno':''},'Informe o valor ou use os valores de referência'),
     ]
     val=[]
     ctx=br.new_context(viewport={'width':1440,'height':900}); pg=ctx.new_page(); reqs=[]; errs=[]
@@ -57,22 +59,40 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append(str(e)))
     for nome,sel,vis,esperado in VAL:
         pg.goto(URL)
+        pg.click('details.mais > summary')
         for k,v in sel.items(): pg.select_option('#'+k, v)
+        if nome == 'folha-ausente-fator-r': pg.select_option('#enq', 'FR')
         for k,v in vis.items(): pg.fill('#'+k, v)
+        if nome == 'simples-acima-limite': pg.check('#referencia')
         pg.click('button[type=submit]'); pg.wait_for_timeout(300)
         txt = pg.inner_text('#erros') if pg.is_visible('#erros') else ''
-        inline = pg.inner_text('#erro-pServ') + ' ' + pg.inner_text('#erro-pServC')
+        inline = ' '.join(pg.eval_on_selector_all('.inline-erro', 'els=>els.map(e=>e.innerText)'))
         numeros = pg.inner_text('#resultadoCorpo') if pg.locator('#resultadoCorpo').count() else ''
         bloco = (txt + ' ' + inline).strip()
         val.append({'caso':nome,'mensagem':bloco[:180],'bloqueou_resultado':not pg.is_visible('#resultado'),'sem_numero':numeros.strip()=='','ok':(esperado in bloco) and not pg.is_visible('#resultado') and numeros.strip()==''})
     pg.goto(URL); pg.select_option('#atividade','servicos'); pg.select_option('#regime','Presumido')
-    pg.fill('#faturamento','100.000'); pg.fill('#compras','15.000'); pg.fill('#iss','5'); pg.click('button[type=submit]'); pg.wait_for_timeout(300)
+    pg.fill('#faturamento','100.000'); pg.fill('#compras','15.000'); pg.fill('#iss','5'); pg.check('#referencia'); pg.click('button[type=submit]'); pg.wait_for_timeout(300)
     ctas = pg.eval_on_selector_all('#resultado a[href*="wa.me"]', 'els=>els.map(e=>e.href)')
     canon = pg.eval_on_selector('link[rel=canonical]', 'e=>e.href')
     robots = pg.eval_on_selector_all('meta[name=robots]', 'els=>els.map(e=>e.content)')
     garant={'validacoes':val,'requisicoes_externas':reqs,'erros_js':errs,'cta':ctas,'cta_igual_v1':len(ctas)>0 and all(c=='https://wa.me/5511918985095?text=Ol%C3%A1%2C%20fiz%20uma%20simula%C3%A7%C3%A3o%20na%20calculadora%20da%20Reforma%20Tribut%C3%A1ria%20da%20Fu%C5%A1ek%20e%20gostaria%20de%20falar%20com%20um%20especialista.' for c in ctas),'canonical':canon,'robots':robots}
     ctx.close()
+    for vp,(w,h) in (('desktop',(1440,900)),('mobile',(390,844))):
+        for nome,marcar,icms in (('branco',False,''),('referencia',True,''),('zero',True,'0')):
+            ctx=br.new_context(viewport={'width':w,'height':h}, device_scale_factor=1, is_mobile=(vp=='mobile'), has_touch=(vp=='mobile'))
+            pg=ctx.new_page()
+            pg.goto(URL)
+            pg.select_option('#atividade','comercio'); pg.select_option('#regime','Presumido')
+            pg.fill('#faturamento','100.000'); pg.fill('#compras','60.000')
+            if icms != '': pg.fill('#icmsInterno', icms)
+            if marcar: pg.check('#referencia')
+            pg.click('button[type=submit]'); pg.wait_for_timeout(300)
+            fn=str(SHOT / ('comercio-%s-%s.png' % (nome, vp)))
+            pg.screenshot(path=fn, full_page=True)
+            linha = pg.inner_text('.usados') if pg.locator('.usados').count() else ''
+            out.append({'cenario':'comercio-'+nome,'viewport':vp,'resultado_visivel':pg.is_visible('#resultado'),'linha':linha[:180],'arquivo':fn,'numeros':(pg.inner_text('#resultadoCorpo') if pg.locator('#resultadoCorpo').count() else '')[:80]})
+            ctx.close()
     br.close()
 json.dump({'cenarios':out,'garantias':garant}, open(B+'testes/resultado_visual.json','w'), ensure_ascii=False, indent=1)
 print(json.dumps(garant, ensure_ascii=False))
-for o in out: print(o['cenario'],o['viewport'],'res',o['resultado_visivel'],'ovf',o['overflow'],o['scrollWidth'],o['clientWidth'],'console',o['console'][:2],'erros',o['erros_form'][:100],'wide',o['wide'],'kpis',o['kpis'])
+for o in out: print(o['cenario'], o['viewport'], 'res', o.get('resultado_visivel'), 'ovf', o.get('overflow'), 'kpis', o.get('kpis'), 'linha', (o.get('linha') or '')[:120])

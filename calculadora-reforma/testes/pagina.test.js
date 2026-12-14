@@ -46,6 +46,17 @@ test('operação mista pede os dois percentuais e não calcula no vazio', () => 
   assert.doesNotMatch(html, /cg: g/);
 });
 
+test('campo em branco não recebe padrão; a referência é uma escolha explícita', () => {
+  assert.match(html, /Usar valores de referência neste cenário/);
+  assert.match(html, /Informe o valor ou use os valores de referência\./);
+  assert.match(html, /Informe os prazos para estimar o efeito no caixa/);
+  assert.match(html, /Prazos de 30 dias, valores de referência\./);
+  assert.doesNotMatch(html, /a == null \? 0\.18/);
+  assert.doesNotMatch(html, /iss == null \? 0\.05/);
+  assert.doesNotMatch(html, /PMR == null \? 30/);
+  assert.doesNotMatch(html, /<option value="50" selected>/);
+});
+
 test('nota única no resultado e escopo da comparação com a Receita', () => {
   assert.match(html, /Estimativa pela LC 214\/2025 e pela Resolução do Senado nº 61\/2026/);
   assert.match(html, /conferiu o IBS e a CBS de cada operação e as bases de cálculo/);

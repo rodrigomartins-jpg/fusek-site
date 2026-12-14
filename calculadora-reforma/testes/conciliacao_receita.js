@@ -14,7 +14,12 @@ function op(id, tpDoc, item) {
 }
 // casos: [rótulo, entrada da interface, lado ('venda'|'compra'), item da API]
 function caso(rot, inp, lado, item, tpDoc, parte) {
-  const i = K.montarEntrada(inp), o = E.regular(i);
+  const preenchido = Object.assign({ st: 0, m: 0, s: 0, D: 0, PMR: 30, PMP: 30 }, inp);
+  if (preenchido.ae == null && preenchido.a != null) preenchido.ae = preenchido.a;
+  if (preenchido.isc == null && preenchido.iss != null) preenchido.isc = preenchido.iss;
+  if (preenchido.ipiC == null && preenchido.ipi != null) preenchido.ipiC = preenchido.ipi;
+  if (preenchido.trat && preenchido.trat !== 'padrao' && preenchido.pTrat == null) preenchido.pTrat = 1;
+  const i = K.montarEntrada(preenchido), o = E.regular(i);
   let base, fr;
   if (lado === 'venda') { base = o.b27_v; fr = o.fr; }
   else { base = o.b27_c; fr = o.frc; }

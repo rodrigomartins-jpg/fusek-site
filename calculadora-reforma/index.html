@@ -148,6 +148,11 @@ details.vermais[open]>summary::before{content:'\2212'}
 .kpis3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .kpi .big{font-size:clamp(24px,3.2vw,32px);font-weight:700;margin:8px 0 6px;line-height:1.15}
 .kpi .big.neg{color:var(--verm)}.kpi .big.pos{color:var(--verde)}
+.kpi .big.frase{font-size:16px;font-weight:600;line-height:1.35}
+.usados{font-size:13px;color:var(--g80);margin:0 0 14px}
+.ref-box{margin:16px 0 0;padding:12px 14px;border:1px solid var(--g20);border-radius:10px;background:var(--g05)}
+.ref-box .h{margin-top:8px}
+.f select.campo-erro,.f input.campo-erro{border-color:var(--verm);background:#fffafa}
 .tab-c{min-width:0}.tab-c th:first-child,.tab-c td:first-child{min-width:0}
 table.tab-c{min-width:0}
 .ind33{border:1px dashed #b9bdc1;border-radius:12px;padding:10px 16px;margin-top:16px;font-size:13.5px;color:var(--g80)}
@@ -177,34 +182,39 @@ table.tab-c{min-width:0}
 <div class="f"><label for="regime">Regime tributário</label><select id="regime"><option value="Simples">Simples Nacional</option><option value="Presumido" selected>Lucro Presumido</option><option value="Real">Lucro Real</option></select></div>
 <div class="f"><label for="faturamento">Faturamento mensal (R$)</label><div class="pre"><span>R$</span><input id="faturamento" type="text" inputmode="decimal" placeholder="100.000,00"></div><span class="h" id="hFat">Valor cobrado dos clientes hoje, com os tributos incluídos.</span></div>
 <div class="f"><label for="compras" id="lCompras">Compras e serviços de empresas (R$)</label><div class="pre"><span>R$</span><input id="compras" type="text" inputmode="decimal" placeholder="60.000,00"></div><span class="h" id="hCompras">Notas de fornecedores pessoa jurídica no mês. Folha de salários não entra.</span></div>
-<div class="f" data-vis="icms"><label for="icmsInterno">ICMS nas vendas (%)</label><input id="icmsInterno" type="text" inputmode="decimal" placeholder="18"><span class="h">Alíquota interna predominante. Padrão 18% (São Paulo).</span></div>
-<div class="f" data-vis="iss"><label for="iss">ISS do município (%)</label><input id="iss" type="text" inputmode="decimal" placeholder="5"><span class="h">Entre 2% e 5%, conforme o serviço e o município. Padrão 5%.</span></div>
+<div class="f" data-vis="icms"><label for="icmsInterno">ICMS nas vendas (%)</label><input id="icmsInterno" type="text" inputmode="decimal" aria-describedby="erro-icmsInterno"><span class="h">Alíquota interna. A referência é 18%.</span><span class="inline-erro" id="erro-icmsInterno" hidden></span></div>
+<div class="f" data-vis="iss"><label for="iss">ISS do município (%)</label><input id="iss" type="text" inputmode="decimal" aria-describedby="erro-iss"><span class="h">Entre 2% e 5%. A referência é 5%.</span><span class="inline-erro" id="erro-iss" hidden></span></div>
+<div class="f" data-vis="issc"><label for="issC">ISS nas compras de serviço (%)</label><input id="issC" type="text" inputmode="decimal" aria-describedby="erro-issC"><span class="h">ISS nas notas dos fornecedores. A referência é 5%.</span><span class="inline-erro" id="erro-issC" hidden></span></div>
 <div class="f" data-vis="pserv"><label for="pServ">Parcela da receita com serviços (%)</label><input id="pServ" type="text" inputmode="decimal" aria-describedby="erro-pServ"><span class="h">Serviços no faturamento. O restante é mercadoria. A estimativa é sua.</span><span class="inline-erro" id="erro-pServ" hidden></span></div>
 <div class="f" data-vis="pserv"><label for="pServC">Parcela das compras com serviços (%)</label><input id="pServC" type="text" inputmode="decimal" aria-describedby="erro-pServC"><span class="h">Serviços nas compras de empresas. O restante é mercadoria. A estimativa é sua, separada da receita.</span><span class="inline-erro" id="erro-pServC" hidden></span></div>
-<div class="f" data-vis="folha"><label for="folha12">Folha de salários dos últimos 12 meses (R$)</label><div class="pre"><span>R$</span><input id="folha12" type="text" inputmode="decimal" placeholder="200.000,00"></div><span class="h">Com pró-labore e encargos. Define o Fator R (Anexo III a partir de 28%).</span></div>
-<div class="f" data-vis="b2bv"><label for="b2bV">Vendas para empresas</label><select id="b2bV"><option value="0">0%</option><option value="25">25%</option><option value="50" selected>50%</option><option value="75">75%</option><option value="100">100%</option></select><span class="h">Clientes do regime regular, que aproveitam crédito de IBS e CBS.</span></div>
+<div class="f" data-vis="folha"><label for="folha12">Folha de salários dos últimos 12 meses (R$)</label><div class="pre"><span>R$</span><input id="folha12" type="text" inputmode="decimal" aria-describedby="erro-folha12" placeholder="200.000,00"></div><span class="h">Com pró-labore e encargos. Define o Fator R (Anexo III a partir de 28%). Zero é um valor válido.</span><span class="inline-erro" id="erro-folha12" hidden></span></div>
+<div class="f" data-vis="b2bv"><label for="b2bV">Vendas para empresas</label><select id="b2bV" aria-describedby="erro-b2bV"><option value="" selected>Selecione</option><option value="0">0%</option><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select><span class="h">Clientes do regime regular. A referência é 50%.</span><span class="inline-erro" id="erro-b2bV" hidden></span></div>
+</div>
+<div class="ref-box">
+<label class="f-ck" for="referencia"><input type="checkbox" id="referencia"> Usar valores de referência neste cenário</label>
+<p id="referenciaLista" class="h" hidden></p>
 </div>
 
 <details class="mais"><summary>Refinar: prazos, margem, redução de alíquota da atividade e outros ajustes</summary>
 <div class="grid">
 <div class="f"><label for="margem">Margem operacional aproximada (%)</label><input id="margem" type="text" inputmode="decimal" placeholder="10"><span class="h">Usada para ler o efeito no resultado. O preço que preserva o resultado não depende dela.</span></div>
-<div class="f"><label for="pmr">Prazo médio de recebimento (dias)</label><input id="pmr" type="text" inputmode="numeric" placeholder="30"></div>
-<div class="f"><label for="pmp">Prazo médio de pagamento (dias)</label><input id="pmp" type="text" inputmode="numeric" placeholder="30"></div>
+<div class="f"><label for="pmr">Prazo médio de recebimento (dias)</label><input id="pmr" type="text" inputmode="numeric" aria-describedby="erro-pmr"><span class="h">Zero é um valor. A referência é 30 dias.</span><span class="inline-erro" id="erro-pmr" hidden></span></div>
+<div class="f"><label for="pmp">Prazo médio de pagamento (dias)</label><input id="pmp" type="text" inputmode="numeric" aria-describedby="erro-pmp"><span class="h">Zero é um valor. A referência é 30 dias.</span><span class="inline-erro" id="erro-pmp" hidden></span></div>
 <div class="f"><label for="trat">Tratamento do IBS e da CBS na atividade</label><select id="trat"><option value="padrao">Alíquota padrão</option><option value="r30">Redução de 30%: profissões intelectuais regulamentadas (art. 127)</option><option value="r60">Redução de 60%: saúde, educação e demais do art. 128</option><option value="zero">Alíquota zero</option></select><span class="h">A redução de 30% exige sociedade de profissionais habilitados, sem sócio pessoa jurídica (LC 214, art. 127, § 1º).</span></div>
-<div class="f" data-vis="ptrat"><label for="pTrat">Parcela das vendas com esse tratamento (%)</label><input id="pTrat" type="text" inputmode="decimal" placeholder="100"></div>
-<div class="f" data-vis="b2br"><label for="b2bR">Vendas para empresas do regime regular</label><select id="b2bR"><option value="0">0%</option><option value="25">25%</option><option value="50" selected>50%</option><option value="75">75%</option><option value="100">100%</option></select></div>
-<div class="f"><label for="forn">Compras de fornecedores do Simples</label><select id="forn"><option value="0">0%</option><option value="10">10%</option><option value="25">25%</option><option value="50">50%</option></select></div>
-<div class="f" data-vis="icmsR"><label for="icmsInternoR">ICMS nas vendas (%)</label><input id="icmsInternoR" type="text" inputmode="decimal" placeholder="18"></div>
-<div class="f" data-vis="issR"><label for="issR">ISS do município (%)</label><input id="issR" type="text" inputmode="decimal" placeholder="5"></div>
-<div class="f" data-vis="icmsc"><label for="icmsCompras">ICMS nas compras (%)</label><input id="icmsCompras" type="text" inputmode="decimal" placeholder="igual ao das vendas"></div>
-<div class="f" data-vis="st"><label for="st">Vendas com ICMS-ST (%)</label><input id="st" type="text" inputmode="decimal" placeholder="0"></div>
-<div class="f" data-vis="mono"><label for="mono">Vendas com PIS/Cofins monofásico (%)</label><input id="mono" type="text" inputmode="decimal" placeholder="0"></div>
-<div class="f" data-vis="ipi"><label for="ipi">IPI nas vendas (%)</label><input id="ipi" type="text" inputmode="decimal" placeholder="5"><span class="h">Alíquota média da TIPI nos produtos vendidos.</span></div>
-<div class="f" data-vis="ipi"><label for="ipiC">IPI nas compras de insumos (%)</label><input id="ipiC" type="text" inputmode="decimal" placeholder="igual ao das vendas"></div>
+<div class="f" data-vis="ptrat"><label for="pTrat">Parcela das vendas com esse tratamento (%)</label><input id="pTrat" type="text" inputmode="decimal" aria-describedby="erro-pTrat"><span class="h">A referência é 100%.</span><span class="inline-erro" id="erro-pTrat" hidden></span></div>
+<div class="f" data-vis="b2br"><label for="b2bR">Vendas para empresas do regime regular</label><select id="b2bR" aria-describedby="erro-b2bR"><option value="" selected>Selecione</option><option value="0">0%</option><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select><span class="inline-erro" id="erro-b2bR" hidden></span></div>
+<div class="f"><label for="forn">Compras de fornecedores do Simples</label><select id="forn" aria-describedby="erro-forn"><option value="" selected>Selecione</option><option value="0">0%</option><option value="10">10%</option><option value="25">25%</option><option value="50">50%</option></select><span class="h">A referência é 0%.</span><span class="inline-erro" id="erro-forn" hidden></span></div>
+<div class="f" data-vis="icmsR"><label for="icmsInternoR">ICMS nas vendas (%)</label><input id="icmsInternoR" type="text" inputmode="decimal" aria-describedby="erro-icmsInternoR"><span class="h">A referência é 18%.</span><span class="inline-erro" id="erro-icmsInternoR" hidden></span></div>
+<div class="f" data-vis="issR"><label for="issR">ISS do município (%)</label><input id="issR" type="text" inputmode="decimal" aria-describedby="erro-issR"><span class="h">Entre 2% e 5%. A referência é 5%.</span><span class="inline-erro" id="erro-issR" hidden></span></div>
+<div class="f" data-vis="icmsc"><label for="icmsCompras">ICMS nas compras (%)</label><input id="icmsCompras" type="text" inputmode="decimal" aria-describedby="erro-icmsCompras"><span class="h">A referência é 18%.</span><span class="inline-erro" id="erro-icmsCompras" hidden></span></div>
+<div class="f" data-vis="st"><label for="st">Vendas com ICMS-ST (%)</label><input id="st" type="text" inputmode="decimal" aria-describedby="erro-st"><span class="h">A referência é 0%.</span><span class="inline-erro" id="erro-st" hidden></span></div>
+<div class="f" data-vis="mono"><label for="mono">Vendas com PIS/Cofins monofásico (%)</label><input id="mono" type="text" inputmode="decimal" aria-describedby="erro-mono"><span class="h">A referência é 0%.</span><span class="inline-erro" id="erro-mono" hidden></span></div>
+<div class="f" data-vis="ipi"><label for="ipi">IPI nas vendas (%)</label><input id="ipi" type="text" inputmode="decimal" aria-describedby="erro-ipi"><span class="h">Alíquota média da TIPI. A referência é 5%.</span><span class="inline-erro" id="erro-ipi" hidden></span></div>
+<div class="f" data-vis="ipi"><label for="ipiC">IPI nas compras de insumos (%)</label><input id="ipiC" type="text" inputmode="decimal" aria-describedby="erro-ipiC"><span class="h">A referência é 5%.</span><span class="inline-erro" id="erro-ipiC" hidden></span></div>
 <div class="f" data-vis="ipi"><span class="lab">Zona Franca de Manaus</span><label class="f-ck"><input type="checkbox" id="zfm"> Produtos com industrialização na ZFM (IPI mantido em 2027)</label></div>
-<div class="f" data-vis="desp"><label for="despesas">Outras despesas com direito a crédito (R$)</label><div class="pre"><span>R$</span><input id="despesas" type="text" inputmode="decimal" placeholder="0,00"></div><span class="h">Energia, aluguel e fretes pagos a empresas, se não estiverem nas compras.</span></div>
-<div class="f" data-vis="rbt"><label for="rbt12">Receita dos últimos 12 meses (RBT12, R$)</label><div class="pre"><span>R$</span><input id="rbt12" type="text" inputmode="decimal" placeholder="12 x faturamento"></div></div>
-<div class="f" data-vis="enq"><label for="enq">Enquadramento do serviço no Simples</label><select id="enq"><option value="FR">Sujeito ao Fator R (Anexo III ou V)</option><option value="III">Anexo III</option><option value="IV">Anexo IV</option></select></div>
+<div class="f" data-vis="desp"><label for="despesas">Outras despesas com direito a crédito (R$)</label><div class="pre"><span>R$</span><input id="despesas" type="text" inputmode="decimal" aria-describedby="erro-despesas"></div><span class="h">Energia, aluguel e fretes pagos a empresas. A referência é R$ 0. Zero é um valor.</span><span class="inline-erro" id="erro-despesas" hidden></span></div>
+<div class="f" data-vis="rbt"><label for="rbt12">Receita dos últimos 12 meses (RBT12, R$)</label><div class="pre"><span>R$</span><input id="rbt12" type="text" inputmode="decimal" aria-describedby="erro-rbt12"></div><span class="h">A referência é 12 vezes o faturamento do mês.</span><span class="inline-erro" id="erro-rbt12" hidden></span></div>
+<div class="f" data-vis="enq"><label for="enq">Enquadramento do serviço no Simples</label><select id="enq" aria-describedby="erro-enq"><option value="" selected>Selecione</option><option value="FR">Sujeito ao Fator R (Anexo III ou V)</option><option value="III">Anexo III</option><option value="IV">Anexo IV</option></select><span class="h">A referência é o Fator R.</span><span class="inline-erro" id="erro-enq" hidden></span></div>
 <div class="f radios"><span class="lab">Premissa de fornecedor</span>
 <label><input type="radio" name="premissa" value="base" checked> Fornecedor mantém o preço antes de IBS/CBS (padrão)</label>
 <label><input type="radio" name="premissa" value="nota"> Fornecedor mantém o valor total da nota</label></div>
@@ -627,12 +637,41 @@ var FusekEngine = (function () {
 })();
 /* ENGINE:END */
 
-
 /* APP:START */
 var FusekCalc = (function () {
   'use strict';
   var E = FusekEngine;
   var ROT_ATIV = { comercio: 'Comércio', servicos: 'Serviços', industria: 'Indústria', mista: 'Comércio e serviços' };
+
+  // 0 é valor. null, undefined e string vazia são campo em branco.
+  function informado(v) { return v !== null && v !== undefined && v !== ''; }
+
+  // Catálogo mostrado na opção "Usar valores de referência neste cenário".
+  // Só entra no cálculo o item cujo campo ficou em branco e a pessoa marcou a opção.
+  var ROTULO = {
+    a: 'ICMS nas vendas 18%',
+    ae: 'ICMS nas compras 18%',
+    iss: 'ISS 5%',
+    isc: 'ISS nas compras de serviço 5%',
+    ipi: 'IPI nas vendas 5%',
+    ipiC: 'IPI nas compras 5%',
+    st: 'ICMS-ST 0%',
+    m: 'PIS/Cofins monofásico 0%',
+    s: 'compras de fornecedores do Simples 0%',
+    D: 'outras despesas com crédito R$ 0',
+    b2b: 'vendas para empresas 50%',
+    pTrat: 'parcela com o tratamento 100%',
+    rbt12: 'receita de 12 meses igual a 12 vezes o faturamento',
+    enq: 'enquadramento pelo Fator R',
+    PMR: 'prazo de recebimento de 30 dias',
+    PMP: 'prazo de pagamento de 30 dias'
+  };
+  function valorRef(key, inp) {
+    if (key === 'rbt12') return informado(inp.F) ? 12 * inp.F : null;
+    if (key === 'enq') return 'FR';
+    var fix = { a: 0.18, ae: 0.18, iss: 0.05, isc: 0.05, ipi: 0.05, ipiC: 0.05, st: 0, m: 0, s: 0, D: 0, b2b: 0.5, pTrat: 1, PMR: 30, PMP: 30 };
+    return fix[key];
+  }
 
   function limiteCor(loss, ref, temMargem, F) {
     if (loss <= -0.5) return 'alivio';
@@ -642,41 +681,143 @@ var FusekCalc = (function () {
   }
   function corCaixa(dias) { return Math.abs(dias) <= 1 ? 'verde' : Math.abs(dias) <= 3 ? 'amarelo' : 'vermelho'; }
 
-  // entrada da interface -> entrada do motor
-  // Operação mista: a parcela de serviços na receita (pServ) e nas compras (pServC)
-  // são estimativas do usuário. Sem uma das duas, não há cálculo.
-  function montarEntrada(inp) {
+  function perfil(inp) {
     var at = inp.atividade || 'comercio';
-    var g, cg;
+    var sn = inp.regime === 'Simples';
+    var pServ = informado(inp.pServ) ? inp.pServ : null;
+    var pServC = informado(inp.pServC) ? inp.pServC : null;
+    var bensVenda = at === 'comercio' || at === 'industria' || (at === 'mista' && pServ !== 0);
+    var servVenda = at === 'servicos' || (at === 'mista' && pServ !== 1 && pServ !== 0 ? true : at === 'mista' && pServ > 0);
+    if (at === 'servicos') { bensVenda = false; servVenda = true; }
+    if (at === 'comercio' || at === 'industria') { bensVenda = true; servVenda = false; }
     if (at === 'mista') {
-      if (inp.pServ == null || inp.pServC == null) {
-        var falta = new Error('Operação mista: informe a parcela de serviços na receita e nas compras.');
-        falta.code = 'MISTA_SPLIT';
-        throw falta;
-      }
-      g = 1 - inp.pServ;
-      cg = 1 - inp.pServC;
-    } else if (at === 'servicos') {
-      g = 0;
-      cg = 0;
-    } else {
-      g = 1;
-      cg = 1;
+      bensVenda = pServ == null ? true : pServ < 1;
+      servVenda = pServ == null ? true : pServ > 0;
     }
+    var bensCompra = at === 'comercio' || at === 'industria' || (at === 'mista' && (pServC == null || pServC < 1));
+    var servCompra = at === 'servicos' || (at === 'mista' && (pServC == null || pServC > 0));
+    if (at === 'comercio' || at === 'industria') { bensCompra = true; servCompra = false; }
+    if (at === 'servicos') { bensCompra = false; servCompra = true; }
+    return { at: at, sn: sn, ind: at === 'industria', serv: at === 'servicos' || at === 'mista', bensVenda: bensVenda, servVenda: servVenda, bensCompra: bensCompra, servCompra: servCompra };
+  }
+
+  // Campos cujo valor muda preço, tributo ou resultado. Prazo não entra: o caixa espera à parte.
+  function requisitos(inp) {
+    var p = perfil(inp), list = [], trat = inp.trat || 'padrao';
+    function add(key, quando) { if (quando) list.push({ key: key, rotulo: ROTULO[key] }); }
+    add('pServ', p.at === 'mista');
+    add('pServC', p.at === 'mista');
+    add('a', p.bensVenda && !p.sn);
+    add('ae', p.bensCompra);
+    add('iss', p.servVenda && !p.sn);
+    add('isc', p.servCompra);
+    add('ipi', p.ind && !p.sn);
+    add('ipiC', p.ind && !p.sn);
+    add('st', p.bensVenda && !p.sn);
+    add('m', !p.sn);
+    add('s', true);
+    add('D', !p.sn);
+    add('b2b', p.sn);
+    add('rbt12', p.sn);
+    add('enq', p.sn && p.serv);
+    add('pTrat', trat !== 'padrao');
+    if (p.sn && p.serv) {
+      var enq = informado(inp.enq) ? inp.enq : (inp.referencia ? 'FR' : null);
+      if (enq === 'FR') list.push({ key: 'folha12', rotulo: 'Folha de salários dos últimos 12 meses' });
+    }
+    return list;
+  }
+
+  function catalogo(inp) {
+    return requisitos(inp).filter(function (r) { return r.key !== 'folha12' && r.key !== 'pServ' && r.key !== 'pServC'; }).map(function (r) { return r.rotulo; }).concat(['prazos de 30 dias']);
+  }
+
+  function linhaReferencias(usados) {
+    if (!usados.length) return '';
+    var outros = usados.filter(function (u) { return u.key !== 'PMR' && u.key !== 'PMP'; });
+    var prazos = usados.filter(function (u) { return u.key === 'PMR' || u.key === 'PMP'; });
+    if (!outros.length && prazos.length === 2) return 'Prazos de 30 dias, valores de referência.';
+    var partes = outros.map(function (u) { return u.rotulo; });
+    if (prazos.length === 2) partes.push('prazos de 30 dias');
+    else prazos.forEach(function (u) { partes.push(u.rotulo); });
+    return 'Valores de referência neste cenário: ' + partes.join(', ') + '.';
+  }
+
+  function preparar(inp) {
+    var src = Object.assign({}, inp);
+    var usados = [];
+    var guard = 0;
+    while (src.referencia && guard++ < 4) {
+      var mudou = false;
+      requisitos(src).forEach(function (r) {
+        if (r.key === 'folha12' || r.key === 'pServ' || r.key === 'pServC') return;
+        if (!informado(src[r.key])) {
+          var v = valorRef(r.key, src);
+          if (v != null) { src[r.key] = v; usados.push({ key: r.key, rotulo: r.rotulo }); mudou = true; }
+        }
+      });
+      if (!mudou) break;
+    }
+    ['PMR', 'PMP'].forEach(function (key) {
+      if (!informado(src[key]) && src.referencia) {
+        src[key] = valorRef(key, src);
+        usados.push({ key: key, rotulo: ROTULO[key] });
+      }
+    });
+    var faltas = requisitos(src).filter(function (r) { return !informado(src[r.key]); });
+    return { src: src, usados: usados, faltas: faltas, semPrazo: !informado(src.PMR) || !informado(src.PMP) };
+  }
+
+  function montarEntrada(prep) {
+    var src = prep.src;
+    var at = src.atividade || 'comercio';
+    if (at === 'mista' && (!informado(src.pServ) || !informado(src.pServC))) {
+      var falta = new Error('Operação mista: informe a parcela de serviços na receita e nas compras.');
+      falta.code = 'MISTA_SPLIT';
+      falta.faltas = prep.faltas || [];
+      throw falta;
+    }
+    if (prep.faltas && prep.faltas.length) {
+      var e = new Error('Informe o valor ou use os valores de referência.');
+      e.code = 'FALTA_DADO';
+      e.faltas = prep.faltas;
+      throw e;
+    }
+    if (src.regime === 'Simples' && informado(src.rbt12) && src.rbt12 <= 0) {
+      var ez = new Error('Receita dos últimos 12 meses: informe um valor maior que zero.');
+      ez.code = 'RBT12_ZERO';
+      throw ez;
+    }
+    var g, cg;
+    if (at === 'servicos') { g = 0; cg = 0; }
+    else if (at === 'mista') { g = 1 - src.pServ; cg = 1 - src.pServC; }
+    else { g = 1; cg = 1; }
     var temBens = g > 0, temServ = g < 1, ind = at === 'industria';
-    var a = inp.a == null ? 0.18 : inp.a;
-    var trat = inp.trat || 'padrao', pt = inp.pTrat == null ? 1 : inp.pTrat;
+    var trat = src.trat || 'padrao';
+    var pt = informado(src.pTrat) ? src.pTrat : 0;
     return {
-      atividade: at, regime: inp.regime, F: inp.F, C: inp.C, g: g, cg: cg,
-      a: temBens ? a : 0, ae: temBens ? (inp.ae == null ? a : inp.ae) : 0,
-      iss: temServ ? (inp.iss == null ? 0.05 : inp.iss) : 0, isc: null,
-      p: ind ? (inp.ipi == null ? 0.05 : inp.ipi) : 0, pe: ind ? (inp.ipiC == null ? (inp.ipi == null ? 0.05 : inp.ipi) : inp.ipiC) : 0, zfm: ind && !!inp.zfm,
-      st: temBens ? (inp.st || 0) : 0, m: inp.m || 0,
+      atividade: at, regime: src.regime, F: src.F, C: src.C, g: g, cg: cg,
+      a: temBens && informado(src.a) ? src.a : 0,
+      ae: cg > 0 && informado(src.ae) ? src.ae : 0,
+      iss: temServ && informado(src.iss) ? src.iss : 0,
+      isc: cg < 1 && informado(src.isc) ? src.isc : 0,
+      p: ind && informado(src.ipi) ? src.ipi : 0,
+      pe: ind && informado(src.ipiC) ? src.ipiC : 0,
+      zfm: ind && !!src.zfm,
+      st: temBens && informado(src.st) ? src.st : 0,
+      m: informado(src.m) ? src.m : 0,
       z: trat === 'zero' ? pt : 0, r: trat === 'r60' ? pt : 0, r30: trat === 'r30' ? pt : 0,
-      credMix: at === 'comercio', s: inp.s || 0, D: inp.D || 0,
-      PMR: inp.PMR == null ? 30 : inp.PMR, PMP: inp.PMP == null ? 30 : inp.PMP,
-      b2b: inp.b2b == null ? 0 : inp.b2b, margem: inp.margem != null ? inp.margem : 0, rbt12: inp.rbt12,
-      folha12: inp.folha12, enq: inp.enq || 'FR'
+      credMix: at === 'comercio',
+      s: informado(src.s) ? src.s : 0,
+      D: informado(src.D) ? src.D : 0,
+      PMR: informado(src.PMR) ? src.PMR : 0,
+      PMP: informado(src.PMP) ? src.PMP : 0,
+      b2b: informado(src.b2b) ? src.b2b : 0,
+      margem: informado(src.margem) ? src.margem : 0,
+      rbt12: src.rbt12,
+      folha12: src.folha12,
+      enq: src.enq,
+      __semPrazo: prep.semPrazo
     };
   }
 
@@ -684,14 +825,20 @@ var FusekCalc = (function () {
     var nota = inp.premissa === 'nota', prim = nota ? 'NEU_AP' : 'NEU', zero = nota ? 'B2' : 'B1';
     var o0 = E.regular(i), pr = {};
     ['NEU', 'NEU_AP', 'B2', 'B1', 'A'].forEach(function (c) { pr[c] = E.preco(i, '2027', c); });
-    var ncgAtual = E.ncg_l(E.linhas(i, null, 'NEU', 'atual'));
-    var ncg27 = E.ncg_l(E.linhas(i, '2027', prim, 'sem'));
+    var semPrazo = !!i.__semPrazo;
+    var ncgAtual = null, ncg27 = null, dNcg = null, dNcgDias = null;
+    if (!semPrazo) {
+      ncgAtual = E.ncg_l(E.linhas(i, null, 'NEU', 'atual'));
+      ncg27 = E.ncg_l(E.linhas(i, '2027', prim, 'sem'));
+      dNcg = ncg27 - ncgAtual;
+      dNcgDias = dNcg / (i.F / 30);
+    }
     var p = pr[prim];
     var hoje = { ICMS: o0.icms_liq, ISS: o0.iss, 'PIS/Cofins': o0.pc_liq, IPI: o0.ipi_liq };
     var f27 = { ICMS: p.icms_liq, ISS: p.iss, IPI: p.ipi_liq, CBS: p.cbs_liq, IBS: p.ibs_liq };
     var ind33 = { b: E.preco(i, '2033b', prim), a: E.preco(i, '2033a', prim) };
     return { kind: 'regular', i: i, o0: o0, prim: prim, zero: zero, pr: pr, p: p, ncgAtual: ncgAtual, ncg27: ncg27,
-      dNcg: ncg27 - ncgAtual, dNcgDias: (ncg27 - ncgAtual) / (i.F / 30), hoje: hoje, f27: f27,
+      dNcg: dNcg, dNcgDias: dNcgDias, hoje: hoje, f27: f27,
       T_atual: o0.T_atual_ipi, T_27: p.carga_total + p.ipi_liq, ind33: ind33, saldoCredor: p.saldo_credor_ibscbs };
   }
 
@@ -699,17 +846,19 @@ var FusekCalc = (function () {
     var s = E.simples(i), hib = {};
     ['PERM', 'NEU', 'NEU_AP', 'B2', 'B1', 'A'].forEach(function (c) { hib[c] = E.hibrido(i, c); });
     var prim = inp.premissa === 'nota' ? 'NEU_AP' : 'NEU', zero = inp.premissa === 'nota' ? 'B2' : 'B1';
-    var rbt = s.rbt12, fatorR = (i.folha12 != null && rbt > 0) ? i.folha12 / rbt : null;
+    var rbt = s.rbt12, fatorR = (informado(i.folha12) && rbt > 0) ? i.folha12 / rbt : null;
     return { kind: 'simples', i: i, s: s, hib: hib, prim: prim, zero: zero, fatorR: fatorR,
-      ncgH: E.ncg_l([[hib[prim].G, i.PMR, 1]]) };
+      ncgH: i.__semPrazo ? null : E.ncg_l([[hib[prim].G, i.PMR, 1]]) };
   }
 
   function calcular(inp) {
     E.P.cbs27 = E.CBS27_PADRAO;
-    var i = montarEntrada(inp);
-    var temMargem = inp.margem !== null && inp.margem !== undefined;
+    var prep = preparar(inp);
+    var i = montarEntrada(prep);
+    var temMargem = informado(inp.margem);
     var c = inp.regime === 'Simples' ? casoSimples(inp, i) : casoRegular(inp, i);
-    return { inp: inp, i: i, temMargem: temMargem, ref: c, rotAtiv: ROT_ATIV[i.atividade] };
+    var linha = linhaReferencias(prep.usados);
+    return { inp: inp, i: i, temMargem: temMargem, ref: c, rotAtiv: ROT_ATIV[i.atividade], semPrazo: prep.semPrazo, referencias: prep.usados, linhaReferencias: linha };
   }
 
   function efeito(inp, caso, k) {
@@ -717,11 +866,11 @@ var FusekCalc = (function () {
     E.CEN.KX = ['K', nota ? 'nota' : 'base', k];
     var p = caso.kind === 'simples' ? E.hibrido(i, 'KX') : E.preco(i, '2027', 'KX');
     var R0 = i.margem * i.F, loss = -p.dR;
-    var cor = limiteCor(loss, R0, inp.margem !== null && inp.margem !== undefined, i.F);
+    var cor = limiteCor(loss, R0, informado(inp.margem), i.F);
     return { G: p.G, preco_var: p.preco_var, R: p.R, dR: p.dR, dR_pct: R0 ? p.dR / R0 : 0, dR_pp: p.dR / i.F * 100, cor: cor, R0: R0 };
   }
 
-  return { calcular: calcular, efeito: efeito, limiteCor: limiteCor, corCaixa: corCaixa, montarEntrada: montarEntrada, ROT_ATIV: ROT_ATIV };
+  return { calcular: calcular, efeito: efeito, limiteCor: limiteCor, corCaixa: corCaixa, montarEntrada: function (inp) { return montarEntrada(preparar(inp)); }, preparar: preparar, requisitos: requisitos, catalogo: catalogo, linhaReferencias: linhaReferencias, informado: informado, ROT_ATIV: ROT_ATIV, ROTULO: ROTULO };
 })();
 /* APP:END */
 
@@ -762,11 +911,11 @@ var FusekCalc = (function () {
     var at = $('atividade').value, rg = $('regime').value, sn = rg === 'Simples';
     var bens = at !== 'servicos', serv = at === 'servicos' || at === 'mista';
     var v = {
-      icms: !sn && (at === 'comercio' || at === 'industria'), iss: !sn && at === 'servicos', pserv: at === 'mista',
+      icms: !sn && (at === 'comercio' || at === 'industria'), iss: !sn && at === 'servicos', issc: serv, pserv: at === 'mista',
       folha: sn && serv && $('enq').value === 'FR', b2bv: sn && (at === 'comercio' || at === 'industria'),
-      ptrat: $('trat').value !== 'padrao', icmsc: bens, st: bens, mono: !sn, ipi: at === 'industria' && !sn, desp: !sn, rbt: sn, enq: sn && serv
+      ptrat: $('trat').value !== 'padrao', icmsc: bens, st: bens && !sn, mono: !sn, ipi: at === 'industria' && !sn, desp: !sn, rbt: sn, enq: sn && serv
     };
-    v.b2br = !v.b2bv; v.icmsR = bens && !v.icms; v.issR = !sn && at === 'mista';
+    v.b2br = sn && !v.b2bv; v.icmsR = bens && !v.icms && !sn; v.issR = !sn && at === 'mista';
     return { at: at, rg: rg, sn: sn, bens: bens, serv: serv, vis: v };
   }
   function aplicarVisibilidade() {
@@ -779,7 +928,17 @@ var FusekCalc = (function () {
     $('hFat').textContent = c.sn ? 'Receita do mês. A alíquota do DAS sai da receita dos últimos 12 meses.' : hf[c.at];
     $('hCompras').textContent = hc[c.at];
     if (c.sn && c.serv && $('enq').value === 'FR') { var f12 = $('folha12'); f12.parentElement.parentElement.hidden = false; }
-    if (c.at !== 'mista') limparInline();
+    atualizarCatalogo();
+  }
+  function atualizarCatalogo() {
+    var box = $('referenciaLista');
+    if (!box) return;
+    var on = $('referencia').checked;
+    box.hidden = !on;
+    if (!on) return;
+    var c = contexto();
+    var itens = K.catalogo({ atividade: c.at, regime: c.rg, trat: $('trat').value, referencia: true, pServ: val('pServ'), pServC: val('pServC'), F: val('faturamento') });
+    box.textContent = 'Preenche só o que estiver em branco: ' + itens.join(', ') + '.';
   }
 
   function val(id) { var el = $(id); if (!el || campoOculto(el)) return null; return parseNum(el.value).v; }
@@ -800,7 +959,32 @@ var FusekCalc = (function () {
       if (input) { input.classList.remove('campo-erro'); input.removeAttribute('aria-invalid'); }
     }
   }
-  function limparInline() { setInline('pServ', ''); setInline('pServC', ''); }
+  function limparInline() {
+    Array.prototype.forEach.call(document.querySelectorAll('.inline-erro'), function (el) { el.hidden = true; el.textContent = ''; });
+    Array.prototype.forEach.call(document.querySelectorAll('.campo-erro'), function (el) { el.classList.remove('campo-erro'); el.removeAttribute('aria-invalid'); });
+  }
+  var MSG_CAMPO = 'Informe o valor ou use os valores de referência.';
+  var CAMPO_ID = {
+    a: function (c) { return c.vis.icms ? 'icmsInterno' : 'icmsInternoR'; },
+    ae: function () { return 'icmsCompras'; },
+    iss: function (c) { return c.vis.iss ? 'iss' : 'issR'; },
+    isc: function () { return 'issC'; },
+    ipi: function () { return 'ipi'; },
+    ipiC: function () { return 'ipiC'; },
+    st: function () { return 'st'; },
+    m: function () { return 'mono'; },
+    s: function () { return 'forn'; },
+    D: function () { return 'despesas'; },
+    b2b: function (c) { return c.vis.b2bv ? 'b2bV' : 'b2bR'; },
+    rbt12: function () { return 'rbt12'; },
+    enq: function () { return 'enq'; },
+    pTrat: function () { return 'pTrat'; },
+    pServ: function () { return 'pServ'; },
+    pServC: function () { return 'pServC'; },
+    folha12: function () { return 'folha12'; },
+    PMR: function () { return 'pmr'; },
+    PMP: function () { return 'pmp'; }
+  };
   function splitMistaPendente() {
     limparInline();
     if ($('atividade').value !== 'mista') return false;
@@ -827,25 +1011,23 @@ var FusekCalc = (function () {
       else if (r.v != null && PCTS.indexOf(id) >= 0 && r.v > 100) e.push(ROT[id] + ': informe um percentual entre 0 e 100.');
     });
     var p = function (id) { var v = val(id); return v == null ? null : v / 100; };
+    var sel = function (id) { var el = $(id); if (!el || campoOculto(el) || el.value === '') return null; var n = parseFloat(el.value); return isFinite(n) ? n / 100 : null; };
     var a = c.vis.icms ? p('icmsInterno') : p('icmsInternoR');
     var iss = c.vis.iss ? p('iss') : p('issR');
-    var b2b = parseFloat((c.vis.b2bv ? $('b2bV') : $('b2bR')).value) / 100;
-    var inp = { atividade: c.at, regime: c.rg, F: val('faturamento'), C: val('compras'), a: a, ae: p('icmsCompras'), iss: iss, pServ: p('pServ'), pServC: p('pServC'),
+    var b2bEl = c.vis.b2bv ? 'b2bV' : (c.vis.b2br ? 'b2bR' : null);
+    var inp = { atividade: c.at, regime: c.rg, F: val('faturamento'), C: val('compras'), a: a, ae: p('icmsCompras'), iss: iss, isc: p('issC'), pServ: p('pServ'), pServC: p('pServC'),
       folha12: val('folha12'), enq: $('enq').value, margem: p('margem'), PMR: val('pmr'), PMP: val('pmp'), trat: $('trat').value, pTrat: p('pTrat'),
-      b2b: b2b, s: parseFloat($('forn').value) / 100, st: p('st') || 0, m: p('mono') || 0, ipi: p('ipi'), ipiC: p('ipiC'), zfm: c.vis.ipi && $('zfm').checked,
-      D: val('despesas') || 0, rbt12: val('rbt12'), premissa: document.querySelector('input[name="premissa"]:checked').value };
+      b2b: b2bEl ? sel(b2bEl) : null, s: sel('forn'), st: p('st'), m: p('mono'), ipi: p('ipi'), ipiC: p('ipiC'), zfm: c.vis.ipi && $('zfm').checked,
+      D: val('despesas'), rbt12: val('rbt12'), premissa: document.querySelector('input[name="premissa"]:checked').value, referencia: $('referencia').checked };
     if (!e.length) {
       if (!(inp.F > 0)) e.push('Informe o faturamento mensal.');
       if (inp.C == null) e.push('Informe as compras e serviços de empresas no mês (pode ser zero).');
       if (inp.C != null && inp.F > 0 && inp.C > inp.F * 1.5) e.push('As compras superam 150% do faturamento. Confira os valores.');
-      var issU = iss == null ? 0.05 : iss;
-      if (c.serv && !c.sn && (issU < 0.02 || issU > 0.05)) e.push('ISS do município: informe entre 2% e 5% (LC 116/2003, arts. 8º e 8º-A).');
-      if (c.sn) {
-        var rbt = inp.rbt12 != null ? inp.rbt12 : 12 * (inp.F || 0);
-        if (inp.rbt12 != null && inp.rbt12 <= 0) e.push('Receita dos últimos 12 meses: informe um valor maior que zero ou deixe em branco para usar 12 vezes o faturamento.');
-        else if (rbt > E.LIMITE_SIMPLES) e.push('A receita de 12 meses supera R$ 3,6 milhões. Acima desse sublimite, ICMS e ISS são recolhidos fora do DAS, situação que esta calculadora não cobre.');
-        if (c.serv && $('enq').value === 'FR' && inp.folha12 == null) e.push('Informe a folha de salários dos últimos 12 meses para definir o Fator R (ou escolha o anexo em Refinar).');
-      }
+      [iss, inp.isc].forEach(function (issU) {
+        if (issU != null && issU !== 0 && (issU < 0.02 || issU > 0.05)) e.push('ISS do município: informe entre 2% e 5% (LC 116/2003, arts. 8º e 8º-A).');
+      });
+      if (inp.rbt12 != null && inp.rbt12 <= 0) e.push('Receita dos últimos 12 meses: informe um valor maior que zero.');
+      else if (inp.rbt12 != null && inp.rbt12 > E.LIMITE_SIMPLES) e.push('A receita de 12 meses supera R$ 3,6 milhões. Acima desse sublimite, ICMS e ISS são recolhidos fora do DAS, situação que esta calculadora não cobre.');
     }
     return { inp: inp, erros: e };
   }
@@ -884,7 +1066,8 @@ var FusekCalc = (function () {
     }
     L.push('Fora do escopo: MEI, Imposto Seletivo, regimes específicos (combustíveis, serviços financeiros, imóveis, planos de saúde, entre outros), benefícios fiscais, DIFAL, exportação, IRPJ, CSLL e encargos sobre a folha. Saldo credor de IBS e CBS não é tratado como recebimento no mês.');
     L.push('2033 entra só como ordem de grandeza. As alíquotas de CBS e IBS desse ano ainda não estão fixadas. A indicação usa CBS de 10,5% e IBS entre 17,7% e 18,7%.');
-    L.push('Campo em branco usa o padrão escrito no próprio campo: ICMS de 18% nas vendas e o mesmo percentual nas compras, ISS de 5% nas vendas e nas compras de serviço, IPI de 5% na indústria, prazos de 30 dias e, no Simples, receita de 12 meses igual a 12 vezes o faturamento. Redução de alíquota sem percentual vale para 100% das vendas. Margem em branco não entra na leitura do lucro. Na operação mista não há padrão: sem os dois percentuais, a página não calcula.');
+    L.push('Valores de referência, usados só quando a pessoa marca essa opção e deixa o campo em branco: ICMS 18% nas vendas e nas compras, ISS 5% nas vendas e nas compras de serviço, IPI 5% nas vendas e nas compras, ICMS-ST 0%, PIS/Cofins monofásico 0%, compras de fornecedores do Simples 0%, outras despesas com crédito R$ 0, vendas para empresas 50%, parcela com redução de alíquota 100%, receita de 12 meses igual a 12 vezes o faturamento, enquadramento pelo Fator R e prazos de 30 dias. O que foi digitado, inclusive zero, permanece. Margem em branco não vira zero na leitura do lucro. A divisão de serviços na operação mista não tem referência.');
+    L.push('O crédito de compra de um fornecedor do Simples usa um perfil fixo: comércio no Anexo I, 4ª faixa; serviço no Anexo III, 4ª faixa.');
     var F = ['<a href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm" target="_blank" rel="noopener noreferrer">LC 214/2025</a>',
       '<a href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm" target="_blank" rel="noopener noreferrer">LC 123/2006</a>',
       '<a href="https://www12.senado.leg.br/noticias/materias/2026/12/09/senado-fixa-em-10-5-a-aliquota-de-referencia-da-cbs-novo-tributo-para-2027" target="_blank" rel="noopener noreferrer">Senado, CBS de 2027</a>',
@@ -909,13 +1092,17 @@ var FusekCalc = (function () {
 
   function render(res) {
     var c = res.ref, i = res.i, F = i.F, out = '';
+    if (res.linhaReferencias) out += '<p class="usados">' + res.linhaReferencias + '</p>';
     if (c.kind === 'regular') {
       var p = c.p, z = c.pr[c.zero], F0 = p.F0;
       var t = efeitoTxt(z.dR, z.R0, z.R, res.temMargem, F);
+      var caixa = res.semPrazo
+        ? kpi('Capital de giro', 'Informe os prazos para estimar o efeito no caixa', 'O preço e os tributos acima não usam esses prazos.', '', 'frase')
+        : kpi('Capital de giro', brl100s(c.dNcg), diasS(c.dNcgDias) + ' de faturamento, no preço que preserva o resultado. Valor negativo indica menos capital empatado.', 'cor-' + K.corCaixa(c.dNcgDias));
       out += '<div class="kpis3">' +
         kpi('Preço que preserva o resultado', varTxt(p.preco_var, p.G - F0), 'Preço ao cliente de ' + brl100(p.G) + ' por mês, com IBS e CBS, contra ' + brl100(F0) + ' hoje' + (i.p > 0 ? ' (com IPI)' : '') + '.') +
         kpi('Se o preço ficar como hoje', t.v, t.s, '', t.cls) +
-        kpi('Capital de giro', brl100s(c.dNcg), diasS(c.dNcgDias) + ' de faturamento, no preço que preserva o resultado. Valor negativo indica menos capital empatado.', 'cor-' + K.corCaixa(c.dNcgDias)) +
+        caixa +
         '</div>';
       var nomes = ['ICMS', 'ISS', 'PIS/Cofins', 'IPI', 'CBS', 'IBS'], rows = [];
       nomes.forEach(function (n) {
@@ -959,13 +1146,25 @@ var FusekCalc = (function () {
   }
 
   function semResultado() { $('resultado').hidden = true; $('resultadoCorpo').innerHTML = ''; estado.res = null; }
+  function marcarFaltas(faltas) {
+    var c = contexto(), abriu = false;
+    (faltas || []).forEach(function (f) {
+      var id = CAMPO_ID[f.key] ? CAMPO_ID[f.key](c) : null;
+      if (!id) return;
+      var msg = f.key === 'pServ' || f.key === 'pServC' ? MSG_SPLIT[f.key] : (f.key === 'folha12' ? 'Informe a folha de salários dos últimos 12 meses para definir o Fator R (ou escolha o anexo em Refinar).' : MSG_CAMPO);
+      setInline(id, msg);
+      var el = $(id);
+      if (el && el.closest && el.closest('details.mais') && !el.closest('details.mais').open) { el.closest('details.mais').open = true; abriu = true; }
+    });
+    return abriu;
+  }
   function calcular(ev) {
     if (ev) ev.preventDefault();
+    limparInline();
     var r = lerEntrada(), er = $('erros');
-    var splitVazio = splitMistaPendente();
-    if (r.erros.length || splitVazio) {
-      if (r.erros.length) { er.innerHTML = '<ul>' + r.erros.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; er.hidden = false; }
-      else er.hidden = true;
+    if (r.erros.length) {
+      er.innerHTML = '<ul>' + r.erros.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
+      er.hidden = false;
       semResultado();
       return;
     }
@@ -973,8 +1172,9 @@ var FusekCalc = (function () {
     try { estado.res = K.calcular(r.inp); }
     catch (e) {
       semResultado();
-      var msg = e.code === 'MISTA_SPLIT'
-        ? 'Informe os dois percentuais de serviços, na receita e nas compras. A estimativa é sua.'
+      if (e.code === 'FALTA_DADO' || e.code === 'MISTA_SPLIT') { marcarFaltas(e.faltas && e.faltas.length ? e.faltas : K.requisitos(r.inp)); return; }
+      var msg = e.code === 'RBT12_ZERO'
+        ? 'Receita dos últimos 12 meses: informe um valor maior que zero.'
         : (e.code === 'SIMPLES_FAIXA6' ? 'A receita de 12 meses supera R$ 3,6 milhões, situação que esta calculadora não cobre.' : 'Não foi possível calcular com os dados informados. Confira os valores.');
       er.innerHTML = '<ul><li>' + msg + '</li></ul>'; er.hidden = false; return;
     }
@@ -983,6 +1183,8 @@ var FusekCalc = (function () {
     if (ev) $('resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   ['atividade', 'regime', 'trat', 'enq'].forEach(function (id) { $(id).addEventListener('change', aplicarVisibilidade); });
+  $('referencia').addEventListener('change', atualizarCatalogo);
+  ['pServ', 'pServC', 'faturamento'].forEach(function (id) { var el = $(id); if (el) el.addEventListener('input', atualizarCatalogo); });
   $('form').addEventListener('submit', calcular);
   $('form').addEventListener('reset', function () { setTimeout(function () { aplicarVisibilidade(); limparInline(); $('resultado').hidden = true; $('resultadoCorpo').innerHTML = ''; $('erros').hidden = true; estado.k = null; estado.res = null; }, 0); });
   aplicarVisibilidade();
