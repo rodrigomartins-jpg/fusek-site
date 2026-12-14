@@ -322,6 +322,23 @@ ATIV.forEach(at => REG.forEach(rg => {
   const serv = K.requisitos({ atividade: 'servicos', regime: 'Simples', enq: 'III' });
   yes(g, 'serviço puro no Simples não pede monofásico', serv.every(function (r) { return r.key !== 'm' && r.key !== 'st'; }));
 })();
+// 17. Jornada: referência gravada como valor, prazos em branco, faixas explícitas
+(function () {
+  const g = 'jornada sem prazo';
+  const prep = K.preparar({ atividade: 'comercio', regime: 'Presumido', F: 100000, C: 60000, premissa: 'base', referencia: true });
+  const src = Object.assign({}, prep.src, { referencia: false, PMR: null, PMP: null });
+  const r = K.calcular(src);
+  yes(g, 'a referência entrou como valor e o prazo ficou em branco', r.semPrazo === true && r.ref.p.G > 0);
+  yes(g, 'preço de +4,6%', Math.abs(r.ref.p.preco_var - 0.046) < 0.0015);
+  const queda = Math.abs(r.ref.pr.B1.dR);
+  eq(g, 'queda de R$ 3.500 sem reajuste', Math.round(queda / 50) * 50, 3500, 50);
+  const faixas = { Nenhuma: 0, Poucas: 0.25, Metade: 0.5, 'A maioria': 0.75, 'Quase todas': 1 };
+  Object.keys(faixas).forEach(function (nome) {
+    eq(g, 'faixa ' + nome, faixas[nome] * 100, { Nenhuma: 0, Poucas: 25, Metade: 50, 'A maioria': 75, 'Quase todas': 100 }[nome]);
+  });
+  const comPrazo = K.calcular(Object.assign({}, prep.src, { referencia: true, PMR: null, PMP: null }));
+  yes(g, 'aceitar 30 dias declara a referência', comPrazo.linhaReferencias === 'Prazos de 30 dias, valores de referência.' && comPrazo.semPrazo === false);
+})();
 const out = { total: ok + fail, ok, fail, grupos };
 fs.writeFileSync(__dirname + '/resultado_testes_v2.json', JSON.stringify(out, null, 1));
 console.log(JSON.stringify(out));

@@ -379,5 +379,15 @@
   $('form').addEventListener('submit', calcular);
   $('form').addEventListener('reset', function () { setTimeout(function () { aplicarVisibilidade(); limparInline(); esconderAviso(); $('resultado').hidden = true; $('resultadoCorpo').innerHTML = ''; $('erros').hidden = true; estado.k = null; estado.res = null; }, 0); });
   aplicarVisibilidade();
-  window.FusekUI = { calcular: calcular, aplicarVisibilidade: aplicarVisibilidade };
+  window.FusekUI = {
+    calcular: calcular,
+    aplicarVisibilidade: aplicarVisibilidade,
+    exibirCompleto: function (res) {
+      estado.res = res;
+      render(res);
+      $('resultado').hidden = false;
+    },
+    fmt: { brl100: brl100, brl0: brl0, brl100s: brl100s, pct: pct, pcts: pcts, varTxt: varTxt, efeitoTxt: efeitoTxt },
+    cta: CTA_URL
+  };
 })();

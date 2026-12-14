@@ -163,19 +163,45 @@ table.tab-c{min-width:0}
 .seg{display:flex;flex-wrap:wrap;gap:8px}
 .f-ck{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:4px}
 @media (max-width:900px){.kpis3{grid-template-columns:1fr}}
+.j-landing{max-width:640px;padding:36px 0 8px}
+.j-landing h1{font-size:clamp(32px,7vw,48px);max-width:16ch}
+.j-landing .sub{font-size:18px;color:var(--g80);margin:0 0 22px;max-width:36ch}
+.j-nota{margin:14px 0 0;color:var(--g60);font-size:14px}
+.btn-amarelo{background:var(--amarelo);color:var(--grafite);border-color:var(--amarelo);font-weight:700}
+.btn-amarelo:hover{background:#d4bc32;border-color:#d4bc32}
+.btn-amarelo:disabled{opacity:.4;cursor:not-allowed}
+.j-flow{max-width:640px;padding-top:8px}
+.j-prog{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ocre);font-weight:700;margin:0 0 8px}
+.j-flow h2{font-size:clamp(22px,4vw,28px);line-height:1.25;margin:0 0 8px}
+.j-lead{color:var(--g80);margin:0 0 16px}
+.j-op{display:block;width:100%;text-align:left;background:var(--branco);border:1.5px solid var(--g20);border-radius:12px;padding:14px 16px;font:inherit;font-weight:600;color:var(--grafite);margin:0 0 10px;cursor:pointer;min-height:52px}
+.j-op small{display:block;font-weight:400;color:var(--g60);margin-top:2px}
+.j-op.on{border-color:var(--amarelo);box-shadow:inset 0 0 0 1.5px var(--amarelo);background:#fffdf3}
+.j-link{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--ocre);cursor:pointer;text-decoration:underline}
+.j-ref{border:1px solid var(--g20);border-radius:12px;padding:12px 14px;margin:0 0 8px;background:var(--g05)}
+.j-ref strong{display:block;font-size:14px}
+.j-ref span{display:block;font-size:13px;color:var(--g80);font-weight:400;margin-top:3px}
+.j-check{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:16px 0}
+.j-check input{margin-top:3px;width:18px;height:18px}
+.j-nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.j-frase{font-size:18px;font-weight:600;line-height:1.4;margin:0 0 16px}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">{{LOGO_SVG}}<span class="top-r">Reforma Tributária 2027</span></div></header>
 <main class="wrap">
-<section class="hero">
+<div id="jornada">
+<section class="j-landing" id="jLanding">
 <p class="eyebrow">Calculadora da Reforma Tributária</p>
-<h1>Quanto a Reforma Tributária muda o preço, a carga e o caixa da sua empresa em 2027</h1>
-<p class="sub">Comércio, serviços, indústria ou operação mista, no Simples Nacional, Lucro Presumido ou Lucro Real. Cálculo pela LC 214/2025 e pela alíquota de 2027 fixada pelo Senado.</p>
-<ul class="chips"><li>Cálculo feito no navegador</li><li>Nenhum dado é enviado</li><li>Regras conferidas em 14/12/2026</li></ul>
+<h1>O que muda para sua empresa em 2027?</h1>
+<p class="sub">Entenda o impacto nos preços, nos resultados e no caixa.</p>
+<button type="button" class="btn btn-amarelo" id="jComecar">Descubra o impacto na sua empresa</button>
+<p class="j-nota">Gratuito. Sem cadastro.</p>
 </section>
+<section id="jFluxo" class="j-flow" hidden></section>
+</div>
 
-<form id="form" class="card" novalidate autocomplete="off">
+<form id="form" class="card" hidden novalidate autocomplete="off">
 <h2>Dados da empresa</h2>
 <p class="card-sub">Valores mensais, em reais. A atividade define o que falta informar. Ajustes ficam em Refinar.</p>
 <div class="grid">
@@ -237,6 +263,7 @@ table.tab-c{min-width:0}
 {{ENGINE}}
 {{LOGIC}}
 {{UI}}
+{{JORNADA}}
 </script>
 </body>
 </html>

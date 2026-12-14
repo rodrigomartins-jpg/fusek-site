@@ -13,6 +13,7 @@ repl = {
     '{{ENGINE}}': (ROOT / 'engine.js').read_text(encoding='utf-8'),
     '{{LOGIC}}': (ROOT / 'logic.js').read_text(encoding='utf-8'),
     '{{UI}}': (ROOT / 'ui.js').read_text(encoding='utf-8'),
+    '{{JORNADA}}': (ROOT / 'jornada.js').read_text(encoding='utf-8'),
 }
 for key, value in repl.items():
     if key not in html:

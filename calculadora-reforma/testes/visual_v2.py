@@ -5,6 +5,12 @@ from playwright.sync_api import sync_playwright
 RAIZ = Path(__file__).resolve().parents[1]
 B = str(RAIZ) + '/'
 URL = 'file://' + B + 'index.html'
+def ir(pg):
+    pg.goto(URL)
+    pg.evaluate("""() => {
+      var j = document.getElementById('jornada'); if (j) j.hidden = true;
+      var f = document.getElementById('form'); if (f) f.hidden = false;
+    }""")
 SHOT = RAIZ / 'testes' / 'screenshots'
 SHOT.mkdir(exist_ok=True)
 CEN=[
@@ -23,7 +29,7 @@ with sync_playwright() as p:
             pg=ctx.new_page(); errs=[]
             pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
             pg.on('pageerror', lambda e: errs.append(str(e)))
-            pg.goto(URL)
+            ir(pg)
             pg.click('details.mais > summary')
             for k,v in sel.items(): pg.select_option('#'+k, v)
             for k,v in vis.items(): pg.fill('#'+k, v)
@@ -58,7 +64,7 @@ with sync_playwright() as p:
     pg.on('request', lambda r: reqs.append(r.url) if not r.url.startswith('file:') and not r.url.startswith('data:') else None)
     pg.on('pageerror', lambda e: errs.append(str(e)))
     for nome,sel,vis,esperado in VAL:
-        pg.goto(URL)
+        ir(pg)
         pg.click('details.mais > summary')
         for k,v in sel.items(): pg.select_option('#'+k, v)
         if nome == 'folha-ausente-fator-r': pg.select_option('#enq', 'FR')
@@ -70,7 +76,7 @@ with sync_playwright() as p:
         numeros = pg.inner_text('#resultadoCorpo') if pg.locator('#resultadoCorpo').count() else ''
         bloco = (txt + ' ' + inline).strip()
         val.append({'caso':nome,'mensagem':bloco[:180],'bloqueou_resultado':not pg.is_visible('#resultado'),'sem_numero':numeros.strip()=='','ok':(esperado in bloco) and not pg.is_visible('#resultado') and numeros.strip()==''})
-    pg.goto(URL); pg.select_option('#atividade','servicos'); pg.select_option('#regime','Presumido')
+    ir(pg); pg.select_option('#atividade','servicos'); pg.select_option('#regime','Presumido')
     pg.fill('#faturamento','100.000'); pg.fill('#compras','15.000'); pg.fill('#iss','5'); pg.check('#referencia'); pg.click('button[type=submit]'); pg.wait_for_timeout(300)
     ctas = pg.eval_on_selector_all('#resultado a[href*="wa.me"]', 'els=>els.map(e=>e.href)')
     canon = pg.eval_on_selector('link[rel=canonical]', 'e=>e.href')
@@ -81,7 +87,7 @@ with sync_playwright() as p:
         for nome,marcar,icms in (('branco',False,''),('referencia',True,''),('zero',True,'0')):
             ctx=br.new_context(viewport={'width':w,'height':h}, device_scale_factor=1, is_mobile=(vp=='mobile'), has_touch=(vp=='mobile'))
             pg=ctx.new_page()
-            pg.goto(URL)
+            ir(pg)
             pg.select_option('#atividade','comercio'); pg.select_option('#regime','Presumido')
             pg.fill('#faturamento','100.000'); pg.fill('#compras','60.000')
             if icms != '': pg.fill('#icmsInterno', icms)
@@ -95,7 +101,7 @@ with sync_playwright() as p:
     MSG = 'Dados alterados. Calcule novamente.'
     CAIXA = 'Informe os prazos para estimar o efeito no caixa'
     def base_comercio(pg, prazo):
-        pg.goto(URL)
+        ir(pg)
         pg.click('details.mais > summary')
         pg.select_option('#atividade', 'comercio')
         pg.select_option('#regime', 'Presumido')
@@ -156,7 +162,7 @@ with sync_playwright() as p:
         ctx.close()
     garant['stale'] = stale
     def abrir(pg, atividade, regime):
-        pg.goto(URL)
+        ir(pg)
         pg.click('details.mais > summary')
         pg.select_option('#atividade', atividade)
         pg.select_option('#regime', regime)
