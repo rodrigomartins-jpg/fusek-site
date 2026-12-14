@@ -163,19 +163,55 @@ table.tab-c{min-width:0}
 .seg{display:flex;flex-wrap:wrap;gap:8px}
 .f-ck{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:4px}
 @media (max-width:900px){.kpis3{grid-template-columns:1fr}}
+.j-landing{max-width:640px;padding:36px 0 8px}
+.j-landing h1{font-size:clamp(32px,7vw,48px);max-width:16ch}
+.j-landing .sub{font-size:18px;color:var(--g80);margin:0 0 22px;max-width:36ch}
+.j-nota{margin:14px 0 0;color:var(--g60);font-size:14px}
+.btn-amarelo{background:var(--amarelo);color:var(--grafite);border-color:var(--amarelo);font-weight:700}
+.btn-amarelo:hover{background:#d4bc32;border-color:#d4bc32}
+.btn-amarelo:disabled{opacity:.4;cursor:not-allowed}
+.j-flow{max-width:640px;padding-top:8px}
+.j-prog{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ocre);font-weight:700;margin:0 0 8px}
+.j-flow h2{font-size:clamp(22px,4vw,28px);line-height:1.25;margin:0 0 8px}
+.j-lead{color:var(--g80);margin:0 0 16px}
+.j-op{display:block;width:100%;text-align:left;background:var(--branco);border:1.5px solid var(--g20);border-radius:12px;padding:14px 16px;font:inherit;font-weight:600;color:var(--grafite);margin:0 0 10px;cursor:pointer;min-height:52px}
+.j-op small{display:block;font-weight:400;color:var(--g60);margin-top:2px}
+.j-op.on{border-color:var(--amarelo);box-shadow:inset 0 0 0 1.5px var(--amarelo);background:#fffdf3}
+.j-link{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--ocre);cursor:pointer;text-decoration:underline}
+.j-ref{border:1px solid var(--g20);border-radius:12px;padding:12px 14px;margin:0 0 8px;background:var(--g05)}
+.j-ref strong{display:block;font-size:14px}
+.j-ref span{display:block;font-size:13px;color:var(--g80);font-weight:400;margin-top:3px}
+.j-check{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:16px 0}
+.j-check input{margin-top:3px;width:18px;height:18px}
+.j-nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.j-frase{font-size:18px;font-weight:600;line-height:1.4;margin:0 0 16px}
+.j-op.sec{font-weight:500;background:transparent;color:var(--g80)}
+.j-titulo{font-size:clamp(28px,6vw,40px);line-height:1.12;letter-spacing:-.02em;margin:0 0 28px;max-width:16ch}
+.j-hero-n{font-size:clamp(56px,16vw,84px);font-weight:700;letter-spacing:-.045em;line-height:.9;margin:0}
+.j-impacto{font-size:clamp(34px,8vw,52px);font-weight:700;letter-spacing:-.03em;line-height:1;margin:22px 0 0}
+.j-impacto.neg{color:var(--verm)}
+.j-rot{font-size:15px;color:var(--g80);margin:8px 0 0;max-width:34ch}
+.j-caixa{margin-top:28px;padding-top:18px;border-top:1px solid var(--g20)}
+.j-caixa strong{display:block;font-size:18px}
+.j-caixa span{display:block;color:var(--g80);font-size:14px;font-weight:400;margin-top:4px}
+.j-resumo{font-size:16px;line-height:1.45;margin:22px 0 0}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">{{LOGO_SVG}}<span class="top-r">Reforma Tributária 2027</span></div></header>
 <main class="wrap">
-<section class="hero">
+<div id="jornada">
+<section class="j-landing" id="jLanding">
 <p class="eyebrow">Calculadora da Reforma Tributária</p>
-<h1>Quanto a Reforma Tributária muda o preço, a carga e o caixa da sua empresa em 2027</h1>
-<p class="sub">Comércio, serviços, indústria ou operação mista, no Simples Nacional, Lucro Presumido ou Lucro Real. Cálculo pela LC 214/2025 e pela alíquota de 2027 fixada pelo Senado.</p>
-<ul class="chips"><li>Cálculo feito no navegador</li><li>Nenhum dado é enviado</li><li>Regras conferidas em 14/12/2026</li></ul>
+<h1>O que muda para sua empresa em 2027?</h1>
+<p class="sub">Entenda o impacto nos preços, nos resultados e no caixa.</p>
+<button type="button" class="btn btn-amarelo" id="jComecar">Descubra o impacto na sua empresa</button>
+<p class="j-nota">Gratuito. Sem cadastro.</p>
 </section>
+<section id="jFluxo" class="j-flow" hidden></section>
+</div>
 
-<form id="form" class="card" novalidate autocomplete="off">
+<form id="form" class="card" hidden novalidate autocomplete="off">
 <h2>Dados da empresa</h2>
 <p class="card-sub">Valores mensais, em reais. A atividade define o que falta informar. Ajustes ficam em Refinar.</p>
 <div class="grid">
@@ -215,14 +251,14 @@ table.tab-c{min-width:0}
 <div class="f" data-vis="ipi"><span class="lab">Zona Franca de Manaus</span><label class="f-ck"><input type="checkbox" id="zfm"> Produtos com industrialização na ZFM (IPI mantido em 2027)</label></div>
 <div class="f" data-vis="desp"><label for="despesas">Outras despesas com direito a crédito (R$)</label><div class="pre"><span>R$</span><input id="despesas" type="text" inputmode="decimal" aria-describedby="erro-despesas"></div><span class="h">Energia, aluguel e fretes pagos a empresas, sem repetir o que já entrou em compras. A referência é R$ 0. Zero é um valor.</span><span class="inline-erro" id="erro-despesas" hidden></span></div>
 <div class="f" data-vis="rbt"><label for="rbt12">Receita dos últimos 12 meses (RBT12, R$)</label><div class="pre"><span>R$</span><input id="rbt12" type="text" inputmode="decimal" aria-describedby="erro-rbt12"></div><span class="h">A referência é 12 vezes o faturamento do mês.</span><span class="inline-erro" id="erro-rbt12" hidden></span></div>
-<div class="f" data-vis="enq"><label for="enq">Enquadramento do serviço no Simples</label><select id="enq" aria-describedby="erro-enq"><option value="" selected>Selecione</option><option value="FR">Sujeito ao Fator R (Anexo III ou V)</option><option value="III">Anexo III</option><option value="IV">Anexo IV</option></select><span class="h">A referência é o Fator R.</span><span class="inline-erro" id="erro-enq" hidden></span></div>
+<div class="f" data-vis="enq"><label for="enq">Enquadramento do serviço no Simples</label><select id="enq" aria-describedby="erro-enq"><option value="" selected>Selecione</option><option value="FR">Sujeito ao Fator R (Anexo III ou V)</option><option value="III">Anexo III</option><option value="IV">Anexo IV</option><option value="V">Anexo V</option></select><span class="h">A referência é o Fator R.</span><span class="inline-erro" id="erro-enq" hidden></span></div>
 <div class="f radios"><span class="lab">Premissa de fornecedor</span>
 <label><input type="radio" name="premissa" value="base" checked> Fornecedor mantém o preço antes de IBS/CBS (padrão)</label>
 <label><input type="radio" name="premissa" value="nota"> Fornecedor mantém o valor total da nota</label></div>
 </div></details>
 
 <div id="erros" role="alert" hidden></div>
-<div class="acoes"><button type="submit" class="btn btn-pri">Calcular</button><button type="reset" id="limpar" class="btn btn-sec">Limpar</button></div>
+<div class="acoes"><button type="submit" class="btn btn-pri">Calcular</button><button type="reset" id="limpar" class="btn btn-sec">Limpar</button><button type="button" class="btn btn-sec" id="jVoltarJornada">Voltar às perguntas</button></div>
 </form>
 <p id="dadosAlterados" class="stale" role="status" hidden>Dados alterados. Calcule novamente.</p>
 
@@ -237,6 +273,7 @@ table.tab-c{min-width:0}
 {{ENGINE}}
 {{LOGIC}}
 {{UI}}
+{{JORNADA}}
 </script>
 </body>
 </html>

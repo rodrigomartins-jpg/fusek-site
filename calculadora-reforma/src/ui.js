@@ -307,9 +307,11 @@
     }
   }
 
+  var silencio = false;
   function semResultado() { $('resultado').hidden = true; $('resultadoCorpo').innerHTML = ''; estado.res = null; }
   function esconderAviso() { var aviso = $('dadosAlterados'); if (aviso) aviso.hidden = true; }
   function marcarDesatualizado() {
+    if (silencio) return;
     var aviso = $('dadosAlterados');
     if (!aviso || ($('resultado').hidden && aviso.hidden)) return;
     semResultado();
@@ -367,7 +369,66 @@
     }
     render(estado.res);
     $('resultado').hidden = false;
+    if (window.FusekJornada && FusekJornada.receber) FusekJornada.receber(r.inp);
     if (ev) $('resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function txtNum(n) { return n == null || n === '' ? '' : String(Math.round(Number(n) * 100) / 100).replace('.', ','); }
+  function txtPct(n) { return n == null || n === '' ? '' : String(Math.round(Number(n) * 10000) / 100).replace('.', ','); }
+  function setv(id, s) { var el = $(id); if (el) el.value = s; }
+  function garantirOpcao(id, valor, rotulo) {
+    var el = $(id); if (!el) return;
+    var v = String(valor), i, achou = false;
+    for (i = 0; i < el.options.length; i++) if (el.options[i].value === v) achou = true;
+    if (!achou) { var o = document.createElement('option'); o.value = v; o.textContent = rotulo || v; el.appendChild(o); }
+    el.value = v;
+  }
+  function preencher(src) {
+    if (!src) return;
+    silencio = true;
+    try {
+      $('atividade').value = src.atividade || $('atividade').value;
+      $('regime').value = src.regime || $('regime').value;
+      if (src.trat) $('trat').value = src.trat;
+      if (src.enq) garantirOpcao('enq', src.enq, src.enq === 'FR' ? 'Sujeito ao Fator R (Anexo III ou V)' : 'Anexo ' + src.enq);
+      else if ($('enq')) $('enq').value = '';
+      aplicarVisibilidade();
+      ['icmsInterno', 'icmsInternoR', 'iss', 'issR', 'icmsCompras', 'issC', 'ipi', 'ipiC', 'st', 'mono', 'margem', 'pTrat', 'folha12', 'despesas', 'rbt12', 'pmr', 'pmp', 'pServ', 'pServC', 'faturamento', 'compras'].forEach(function (id) { setv(id, ''); });
+      setv('faturamento', txtNum(src.F));
+      setv('compras', txtNum(src.C));
+      setv('pServ', txtPct(src.pServ));
+      setv('pServC', txtPct(src.pServC));
+      if (src.enq && $('enq')) $('enq').value = src.enq;
+      aplicarVisibilidade();
+      var c = contexto();
+      setv(c.vis.icms ? 'icmsInterno' : 'icmsInternoR', txtPct(src.a));
+      setv('icmsCompras', txtPct(src.ae));
+      setv(c.vis.iss ? 'iss' : 'issR', txtPct(src.iss));
+      setv('issC', txtPct(src.isc));
+      setv('ipi', txtPct(src.ipi));
+      setv('ipiC', txtPct(src.ipiC));
+      setv('st', txtPct(src.st));
+      setv('mono', txtPct(src.m));
+      setv('margem', txtPct(src.margem));
+      setv('pTrat', txtPct(src.pTrat));
+      setv('folha12', txtNum(src.folha12));
+      setv('despesas', txtNum(src.D));
+      setv('rbt12', txtNum(src.rbt12));
+      setv('pmr', txtNum(src.PMR));
+      setv('pmp', txtNum(src.PMP));
+      var b2bId = c.vis.b2bv ? 'b2bV' : (c.vis.b2br ? 'b2bR' : null);
+      if (b2bId) {
+        if (src.b2b == null) $(b2bId).value = '';
+        else { var bp = Math.round(src.b2b * 1000) / 10; garantirOpcao(b2bId, String(bp), String(bp) + '%'); }
+      }
+      if (src.s == null) $('forn').value = '';
+      else { var sp = Math.round(src.s * 1000) / 10; garantirOpcao('forn', String(sp), String(sp) + '%'); }
+      if ($('zfm')) $('zfm').checked = !!src.zfm;
+      var pre = document.querySelector('input[name="premissa"][value="' + (src.premissa || 'base') + '"]');
+      if (pre) pre.checked = true;
+      $('referencia').checked = false;
+      aplicarVisibilidade();
+      atualizarCatalogo();
+    } finally { silencio = false; }
   }
   ['atividade', 'regime', 'trat', 'enq'].forEach(function (id) { $(id).addEventListener('change', aplicarVisibilidade); });
   $('referencia').addEventListener('change', atualizarCatalogo);
@@ -379,5 +440,22 @@
   $('form').addEventListener('submit', calcular);
   $('form').addEventListener('reset', function () { setTimeout(function () { aplicarVisibilidade(); limparInline(); esconderAviso(); $('resultado').hidden = true; $('resultadoCorpo').innerHTML = ''; $('erros').hidden = true; estado.k = null; estado.res = null; }, 0); });
   aplicarVisibilidade();
-  window.FusekUI = { calcular: calcular, aplicarVisibilidade: aplicarVisibilidade };
+  window.FusekUI = {
+    calcular: calcular,
+    aplicarVisibilidade: aplicarVisibilidade,
+    exibirCompleto: function (res) {
+      estado.res = res;
+      render(res);
+      $('resultado').hidden = false;
+    },
+    fmt: { brl100: brl100, brl0: brl0, brl100s: brl100s, pct: pct, pcts: pcts, varTxt: varTxt, efeitoTxt: efeitoTxt },
+    cta: CTA_URL,
+    invalidar: function () { semResultado(); esconderAviso(); },
+    preencher: preencher,
+    snapshot: function () {
+      var r = lerEntrada();
+      if ($('enq') && campoOculto($('enq'))) r.inp.enq = '';
+      return r.inp;
+    }
+  };
 })();
