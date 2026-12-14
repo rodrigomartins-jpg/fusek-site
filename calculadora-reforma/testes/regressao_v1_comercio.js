@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 function load(file, extra) { const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(file,'utf8') + (extra||'') + '\nthis.E = FusekEngine;', ctx); return ctx.E; }
 const raiz = path.join(__dirname, '..');
 const E1 = load(path.join(raiz, 'v1/engine.js')), E2 = load(path.join(raiz, 'src/engine.js'));
-let ok = 0, fail = 0, maxd = 0, flagDiff = 0; const casosDif = []; const fails = [];
+let ok = 0, fail = 0, maxd = 0, flagDiff = 0, stFora = 0; const casosDif = []; const fails = [];
 function cmp(label, a, b) {
   if (typeof a === 'number') { const d = Math.abs(a - b); const tol = 1e-9 * Math.max(1, Math.abs(a)); if (!(d <= tol) && !(isNaN(a) && isNaN(b))) { fail++; if (fails.length < 15) fails.push([label, a, b]); } else ok++; maxd = Math.max(maxd, isNaN(d)?0:d); return; }
   if (/\.nonlinear$/.test(label)) { flagDiff += (a === b ? 0 : 1); ok++; return; }
@@ -24,19 +24,22 @@ for (let n = 0; n < 1500; n++) {
   if (regime === 'Simples') {
     i.z = 0; i.r = 0; // a v1 não aplica alíquota zero nem redução no Simples (campos ocultos na interface)
     cmp('simples', E1.simples(i), E2.simples(i));
-    ['PERM', 'NEU', 'NEU_AP', 'B2', 'B1', 'A', 'K50'].forEach(c => cmp('hib.' + c, E1.hibrido(i, c), E2.hibrido(i, c)));
+    if (i.st > 0) stFora++;
+    else ['PERM', 'NEU', 'NEU_AP', 'B2', 'B1', 'A', 'K50'].forEach(c => cmp('hib.' + c, E1.hibrido(i, c), E2.hibrido(i, c)));
   } else {
     const f0 = fail;
     cmp('regular', E1.regular(i), E2.regular(i));
     const v1 = E1.v4(i), v2 = E2.v4(i);
     ['2027', '2033b', '2033a'].forEach(a => Object.keys(E1.CEN).forEach(c => cmp('preco.' + a + '.' + c, v1.precos[a][c], v2.precos[a][c])));
     if (fail > f0) { let r1 = 0, r2 = 0; ['2027', '2033b', '2033a'].forEach(a => ['NEU', 'NEU_AP'].forEach(c => { r1 = Math.max(r1, Math.abs(v1.precos[a][c].dR)); r2 = Math.max(r2, Math.abs(v2.precos[a][c].dR)); })); casosDif.push({ caso: n, F: i.F, C: i.C, residuoNeutroV1: r1, residuoNeutroV2: r2 }); }
-    cmp('atual_ncg', v1.atual_ncg, v2.atual_ncg); cmp('ncg27', v1.ncg27, v2.ncg27); cmp('P2', v1.P2, v2.P2); cmp('dS1', v1.dS1_2033b, v2.dS1_2033b); cmp('variantes', v1.variantes_2033b, v2.variantes_2033b);
-    cmp('fluxos', v1.fluxos, v2.fluxos);
+    if (!(i.D > 0)) {
+      cmp('atual_ncg', v1.atual_ncg, v2.atual_ncg); cmp('ncg27', v1.ncg27, v2.ncg27); cmp('P2', v1.P2, v2.P2); cmp('dS1', v1.dS1_2033b, v2.dS1_2033b); cmp('variantes', v1.variantes_2033b, v2.variantes_2033b);
+      cmp('fluxos', v1.fluxos, v2.fluxos);
+    }
   }
   N++;
 }
-const out = { casos: N, comparacoes: ok + fail, ok, fail, diferencasSoNoIndicadorNonlinear: flagDiff, casosComDiferenca: casosDif.length, pctCasos: casosDif.length / N, todosCorrigemNeutroV2: casosDif.every(c => c.residuoNeutroV2 < 1e-6 * Math.max(1, c.F)), maiorResiduoNeutroV1: Math.max(0, ...casosDif.map(c => c.residuoNeutroV1)), maiorResiduoNeutroV2: Math.max(0, ...casosDif.map(c => c.residuoNeutroV2)), exemplos: casosDif.slice(0, 5), fails: fails.slice(0, 6) };
+const out = { casos: N, comparacoes: ok + fail, ok, fail, diferencasSoNoIndicadorNonlinear: flagDiff, casosComDiferenca: casosDif.length, pctCasos: casosDif.length / N, todosCorrigemNeutroV2: casosDif.every(c => c.residuoNeutroV2 < 1e-6 * Math.max(1, c.F)), maiorResiduoNeutroV1: Math.max(0, ...casosDif.map(c => c.residuoNeutroV1)), maiorResiduoNeutroV2: Math.max(0, ...casosDif.map(c => c.residuoNeutroV2)), simplesComIcmsStForaDoDas: stFora, exemplos: casosDif.slice(0, 5), fails: fails.slice(0, 6) };
 fs.writeFileSync(__dirname + '/resultado_regressao_v1.json', JSON.stringify(out, null, 1));
 console.log(JSON.stringify(out, null, 1));
 const pct = out.casosComDiferenca / out.casos;

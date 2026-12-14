@@ -30,6 +30,9 @@ function completar(inp) {
   if (serv && !sn && o.iss == null) o.iss = 0.05;
   if (o.PMR == null) o.PMR = 30;
   if (o.PMP == null) o.PMP = 30;
+  if (o.pServC == null && at !== 'mista') o.pServC = at === 'servicos' ? 1 : 0;
+  if (o.pServC != null && o.pServC > 0 && o.isc == null) o.isc = o.iss != null ? o.iss : 0.05;
+  if (o.pServC != null && o.pServC < 1 && o.ae == null) o.ae = o.a != null ? o.a : 0.18;
   return o;
 }
 const calcularInformado = K.calcular.bind(K);
@@ -182,14 +185,14 @@ ATIV.forEach(at => REG.forEach(rg => {
   function tenta(inp) { try { return calcularInformado(inp); } catch (e) { return e; } }
   const branco = tenta(Object.assign({}, base, { a: null }));
   yes(g, 'ICMS em branco não calcula', branco && branco.code === 'FALTA_DADO' && branco.preco == null);
-  const zero = calcularInformado(Object.assign({}, base, { a: 0, ae: 0, st: 0, m: 0, s: 0, D: 0, PMR: 0, PMP: 0 }));
+  const zero = calcularInformado(Object.assign({}, base, { a: 0, ae: 0, st: 0, m: 0, s: 0, D: 0, PMR: 0, PMP: 0, pServC: 0 }));
   eq(g, 'ICMS zero: débito zero', zero.ref.hoje.ICMS, 0);
   yes(g, 'prazo zero calcula o caixa', zero.semPrazo === false && zero.ref.dNcg != null);
   const ref = calcularInformado(Object.assign({}, base, { C: 105000, premissa: 'nota', referencia: true }));
   eq(g, 'referência no caso de saldo de ICMS: preço da v2', Math.round(ref.ref.pr.NEU_AP.G * 100) / 100, 96318.80);
   eq(g, 'referência preserva R$ 8.000', ref.ref.pr.NEU_AP.dR, 0, 1e-6);
   yes(g, 'a linha cita ICMS 18%', ref.linhaReferencias.indexOf('ICMS nas vendas 18%') >= 0 && ref.linhaReferencias.indexOf('prazos de 30 dias') >= 0);
-  const cheio = { a: 0.18, ae: 0.18, st: 0, m: 0, s: 0, D: 0 };
+  const cheio = { a: 0.18, ae: 0.18, st: 0, m: 0, s: 0, D: 0, pServC: 0 };
   const p30 = calcularInformado(Object.assign({}, base, cheio, { PMR: 30, PMP: 30 }));
   const p90 = calcularInformado(Object.assign({}, base, cheio, { PMR: 90, PMP: 10 }));
   const semPrazo = calcularInformado(Object.assign({}, base, cheio, { PMR: null, PMP: null }));
@@ -204,6 +207,85 @@ ATIV.forEach(at => REG.forEach(rg => {
   eq(g, 'prazos de referência usam 30 dias no caixa', soPrazo.ref.dNcg, p30.ref.dNcg, 1e-6);
   const comZero = calcularInformado(Object.assign({}, base, cheio, { a: 0, referencia: true }));
   yes(g, 'zero digitado não é trocado pela referência', comZero.ref.hoje.ICMS === 0 && comZero.linhaReferencias.indexOf('ICMS nas vendas 18%') < 0);
+})();
+// 11. Saldo credor visível e bloqueio quando a despesa implícita fica negativa
+(function () {
+  const g = 'saldo credor e consistência';
+  const r = calc({ atividade: 'comercio', regime: 'Presumido', F: 100000, C: 140000, a: 0.18, ae: 0.18, premissa: 'nota' });
+  eq(g, 'preço cai 6,69%', r.ref.p.preco_var, -0.0669, 0.00015);
+  yes(g, 'o motor marca saldo credor', r.ref.saldoCredor === true);
+  eq(g, 'crédito acima do débito', r.ref.p.cr - r.ref.p.deb, 3701.70, 0.05);
+  yes(g, 'sem margem informada o preço continua na tela', r.bloqueio === '' && r.ref.p.G > 90000);
+  const bloq = calc({ atividade: 'comercio', regime: 'Presumido', F: 100000, C: 140000, a: 0.18, ae: 0.18, premissa: 'nota', margem: 0.08 });
+  yes(g, 'margem informada com despesa negativa não devolve número', bloq.bloqueio.indexOf('despesa operacional implícita fica negativa') >= 0 && bloq.ref.p.opex < 0);
+})();
+// 12. Simples: ICMS-ST fora do DAS e monofásico sem resultado
+(function () {
+  const g = 'simples st e monofasico';
+  const base = { regime: 'Simples', atividade: 'comercio', F: 100000, C: 20000, a: 0.18, ae: 0.18, g: 1, cg: 1, s: 0, rbt12: 1200000, PMR: 30, PMP: 30, margem: 0, b2b: 0 };
+  const st = E.simples(Object.assign({}, base, { st: 1, m: 0 }));
+  eq(g, 'Anexo I 4ª faixa, alíquota efetiva 8,825%', st.alef, 0.08825, 1e-9);
+  eq(g, 'DAS nominal', st.das, 8825, 0.01);
+  eq(g, '100% ICMS-ST: DAS a recolher', st.das_recolher, 5868.625, 0.02);
+  const mono = E.simples(Object.assign({}, base, { st: 0, m: 1 }));
+  eq(g, '100% monofásico: sem DAS no resultado', mono.das_recolher, 0, 0.01);
+  yes(g, '100% monofásico marcado como não coberto', mono.nao_coberto === true && mono.mono === 1);
+  const ambos = E.simples(Object.assign({}, base, { st: 1, m: 0.4 }));
+  const coberto = 100000 * 0.08825 * 0.6 * (1 - 0.335);
+  eq(g, 'ST não incide de novo sobre a parcela monofásica', ambos.das_recolher, coberto, 0.05);
+  const duplicado = 100000 * 0.08825 * 0.6 - 100000 * 0.08825 * 0.335;
+  yes(g, 'não há redução dupla', Math.abs(ambos.das_recolher - duplicado) > 50);
+  const tela = calc({ atividade: 'comercio', regime: 'Simples', F: 100000, C: 20000, rbt12: 1200000, st: 1, m: 0, b2b: 0, margem: null });
+  eq(g, 'a tela usa o DAS a recolher', tela.ref.s.das_recolher, 5868.625, 0.02);
+  yes(g, 'monofásico zero não esconde o DAS', tela.ref.s.nao_coberto === false);
+})();
+// 13. IBS e CBS sem compensação cruzada no Simples híbrido
+(function () {
+  const g = 'ibs cbs separados';
+  const i = { atividade: 'servicos', regime: 'Simples', F: 100000, C: 260000, iss: 0.05, isc: 0.05, g: 0, cg: 0, s: 1, r30: 1, z: 0, r: 0, st: 0, m: 0, rbt12: 1200000, enq: 'III', folha12: 400000, PMR: 30, PMP: 30, margem: 0.1, b2b: 0.5, a: 0, ae: 0 };
+  const h = E.hibrido(i, 'NEU');
+  const cruzado = Math.max(0, h.deb - h.cr);
+  eq(g, 'a recolher é a soma dos dois tributos', h.ibscbs_liq, h.cbs.liq + h.ibs.liq, 1e-6);
+  yes(g, 'CBS com débito e IBS com saldo', h.cbs.liq > 100 && h.cbs.saldo === 0 && h.ibs.liq === 0 && h.ibs.saldo > 1);
+  eq(g, 'o saldo de IBS não abate a CBS', h.ibscbs_liq - cruzado, h.ibs.saldo, 1e-6);
+  eq(g, 'o preço neutro continua preservando o resultado', h.dR, 0, 1e-4);
+})();
+// 14. Outras despesas: crédito e pagamento no mesmo fluxo
+(function () {
+  const g = 'despesas no caixa';
+  const base = { atividade: 'comercio', regime: 'Real', F: 100000, C: 60000, a: 0.18, ae: 0.18, st: 0, m: 0, s: 0, pServC: 0, PMR: 30, PMP: 30, margem: 0.08 };
+  const sem = calc(Object.assign({}, base, { D: 0 })).ref;
+  const com = calc(Object.assign({}, base, { D: 20000 })).ref;
+  const ln0 = E.linhas(com.i, null, 'NEU', 'atual');
+  const ln = E.linhas(com.i, '2027', 'NEU', 'sem');
+  const pag0 = ln0.filter(function (x) { return /despesas/.test(x[0]); })[0];
+  const pag = ln.filter(function (x) { return /despesas/.test(x[0]); })[0];
+  eq(g, 'hoje o caixa paga a despesa', pag0[2], -20000, 0.01);
+  eq(g, 'em 2027 o caixa paga a despesa e o tributo destacado', pag[2], -(20000 + com.p.cr_D), 0.02);
+  yes(g, 'há crédito sobre a despesa', com.p.cr_D > 100);
+  function semPagamento(lista) { return E.ncg_l(lista.filter(function (x) { return !/despesas/.test(x[0]); })); }
+  const soCredito = semPagamento(ln) - semPagamento(ln0);
+  yes(g, 'pagar a despesa muda o efeito no caixa', Math.abs(com.dNcg - soCredito) > 100);
+  yes(g, 'sem a despesa o caixa é outro', Math.abs(com.dNcg - sem.dNcg) > 1);
+})();
+// 15. Parcela das compras com serviços em qualquer atividade
+(function () {
+  const g = 'parcela das compras';
+  const cheio = { a: 0.18, ae: 0.18, st: 0, m: 0, s: 0, D: 0, PMR: 30, PMP: 30 };
+  function tenta(inp) { try { return calcularInformado(inp); } catch (e) { return e; } }
+  const branco = tenta(Object.assign({ atividade: 'comercio', regime: 'Presumido', F: 100000, C: 60000, margem: 0.08 }, cheio));
+  yes(g, 'em branco pede o percentual', branco && branco.code === 'FALTA_DADO' && branco.faltas.some(function (f) { return f.key === 'pServC'; }));
+  const ref = calcularInformado(Object.assign({ atividade: 'comercio', regime: 'Presumido', F: 100000, C: 60000, margem: 0.08, referencia: true }));
+  eq(g, 'referência de comércio: compras só de mercadoria', ref.i.cg, 1, 1e-12);
+  yes(g, 'a linha mostra 0%', ref.linhaReferencias.indexOf('parcela das compras com serviços 0%') >= 0);
+  const refS = calcularInformado({ atividade: 'servicos', regime: 'Presumido', F: 100000, C: 15000, iss: 0.05, referencia: true, margem: 0.1 });
+  eq(g, 'referência de serviços: compras só de serviço', refS.i.cg, 0, 1e-12);
+  yes(g, 'a linha mostra 100%', refS.linhaReferencias.indexOf('parcela das compras com serviços 100%') >= 0);
+  const zero = calcularInformado(Object.assign({ atividade: 'servicos', regime: 'Presumido', F: 100000, C: 15000, iss: 0.05, isc: 0.05, pServC: 0, referencia: true, margem: 0.1 }, { a: 0.12, ae: 0.12 }));
+  eq(g, 'zero digitado prevalece sobre a referência de 100%', zero.i.cg, 1, 1e-12);
+  yes(g, 'zero não é reescrito na linha', zero.linhaReferencias.indexOf('parcela das compras com serviços 100%') < 0);
+  const mista = calc({ atividade: 'comercio', regime: 'Presumido', F: 100000, C: 100000, a: 0.18, ae: 0.18, isc: 0.05, pServC: 0.25, margem: 0.08 });
+  eq(g, '25% de serviços nas compras de comércio', mista.ref.o0.icms_cred, 0.18 * 75000, 0.01);
 })();
 const out = { total: ok + fail, ok, fail, grupos };
 fs.writeFileSync(__dirname + '/resultado_testes_v2.json', JSON.stringify(out, null, 1));

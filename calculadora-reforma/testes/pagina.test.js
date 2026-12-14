@@ -69,6 +69,16 @@ test('nota única no resultado e escopo da comparação com a Receita', () => {
   assert.match(html, /2033, só ordem de grandeza/);
 });
 
+test('saldo credor, monofásico e prazo do Simples híbrido estão no texto da página', () => {
+  assert.match(html, /Neste cenário o crédito supera o débito\. O saldo fica acumulado e não volta no mês\./);
+  assert.match(html, /Cenário ainda não coberto/);
+  assert.match(html, /30\/10\/2026/);
+  assert.match(html, /março de 2027, com efeito em julho de 2027/);
+  assert.match(html, /despesa operacional implícita fica negativa/);
+  assert.match(html, /sem repetir o que já entrou em compras/);
+  assert.doesNotMatch(html, /aluguel, software/);
+});
+
 test('logotipo oficial embutido, sem arquivo de marca inventado', () => {
   assert.match(html, /aria-label="Fušek"/);
   assert.match(html, /fill="#394048"/);

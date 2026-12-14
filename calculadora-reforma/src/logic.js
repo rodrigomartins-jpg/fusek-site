@@ -30,9 +30,16 @@ var FusekCalc = (function () {
   function valorRef(key, inp) {
     if (key === 'rbt12') return informado(inp.F) ? 12 * inp.F : null;
     if (key === 'enq') return 'FR';
+    if (key === 'pServC') {
+      var at = inp.atividade || 'comercio';
+      if (at === 'servicos') return 1;
+      if (at === 'mista') return 0.5;
+      return 0;
+    }
     var fix = { a: 0.18, ae: 0.18, iss: 0.05, isc: 0.05, ipi: 0.05, ipiC: 0.05, st: 0, m: 0, s: 0, D: 0, b2b: 0.5, pTrat: 1, PMR: 30, PMP: 30 };
     return fix[key];
   }
+  function rotuloPServC(inp) { return 'parcela das compras com serviços ' + Math.round(valorRef('pServC', inp) * 100) + '%'; }
 
   function limiteCor(loss, ref, temMargem, F) {
     if (loss <= -0.5) return 'alivio';
@@ -46,7 +53,8 @@ var FusekCalc = (function () {
     var at = inp.atividade || 'comercio';
     var sn = inp.regime === 'Simples';
     var pServ = informado(inp.pServ) ? inp.pServ : null;
-    var pServC = informado(inp.pServC) ? inp.pServC : null;
+    var pServCInfo = informado(inp.pServC) ? inp.pServC : null;
+    var pServC = pServCInfo != null ? pServCInfo : valorRef('pServC', inp);
     var bensVenda = at === 'comercio' || at === 'industria' || (at === 'mista' && pServ !== 0);
     var servVenda = at === 'servicos' || (at === 'mista' && pServ !== 1 && pServ !== 0 ? true : at === 'mista' && pServ > 0);
     if (at === 'servicos') { bensVenda = false; servVenda = true; }
@@ -55,10 +63,8 @@ var FusekCalc = (function () {
       bensVenda = pServ == null ? true : pServ < 1;
       servVenda = pServ == null ? true : pServ > 0;
     }
-    var bensCompra = at === 'comercio' || at === 'industria' || (at === 'mista' && (pServC == null || pServC < 1));
-    var servCompra = at === 'servicos' || (at === 'mista' && (pServC == null || pServC > 0));
-    if (at === 'comercio' || at === 'industria') { bensCompra = true; servCompra = false; }
-    if (at === 'servicos') { bensCompra = false; servCompra = true; }
+    var bensCompra = pServC != null && pServC < 1;
+    var servCompra = pServC != null && pServC > 0;
     return { at: at, sn: sn, ind: at === 'industria', serv: at === 'servicos' || at === 'mista', bensVenda: bensVenda, servVenda: servVenda, bensCompra: bensCompra, servCompra: servCompra };
   }
 
@@ -67,15 +73,15 @@ var FusekCalc = (function () {
     var p = perfil(inp), list = [], trat = inp.trat || 'padrao';
     function add(key, quando) { if (quando) list.push({ key: key, rotulo: ROTULO[key] }); }
     add('pServ', p.at === 'mista');
-    add('pServC', p.at === 'mista');
+    list.push({ key: 'pServC', rotulo: rotuloPServC(inp) });
     add('a', p.bensVenda && !p.sn);
     add('ae', p.bensCompra);
     add('iss', p.servVenda && !p.sn);
     add('isc', p.servCompra);
     add('ipi', p.ind && !p.sn);
     add('ipiC', p.ind && !p.sn);
-    add('st', p.bensVenda && !p.sn);
-    add('m', !p.sn);
+    add('st', p.bensVenda);
+    add('m', true);
     add('s', true);
     add('D', !p.sn);
     add('b2b', p.sn);
@@ -90,7 +96,7 @@ var FusekCalc = (function () {
   }
 
   function catalogo(inp) {
-    return requisitos(inp).filter(function (r) { return r.key !== 'folha12' && r.key !== 'pServ' && r.key !== 'pServC'; }).map(function (r) { return r.rotulo; }).concat(['prazos de 30 dias']);
+    return requisitos(inp).filter(function (r) { return r.key !== 'folha12' && r.key !== 'pServ'; }).map(function (r) { return r.rotulo; }).concat(['prazos de 30 dias']);
   }
 
   function linhaReferencias(usados) {
@@ -107,6 +113,10 @@ var FusekCalc = (function () {
   function preparar(inp) {
     var src = Object.assign({}, inp);
     var usados = [];
+    if (!informado(src.pServC) && src.referencia) {
+      src.pServC = valorRef('pServC', src);
+      usados.push({ key: 'pServC', rotulo: rotuloPServC(src) });
+    }
     var guard = 0;
     while (src.referencia && guard++ < 4) {
       var mudou = false;
@@ -149,10 +159,8 @@ var FusekCalc = (function () {
       ez.code = 'RBT12_ZERO';
       throw ez;
     }
-    var g, cg;
-    if (at === 'servicos') { g = 0; cg = 0; }
-    else if (at === 'mista') { g = 1 - src.pServ; cg = 1 - src.pServC; }
-    else { g = 1; cg = 1; }
+    var g = at === 'servicos' ? 0 : at === 'mista' ? 1 - src.pServ : 1;
+    var cg = 1 - src.pServC;
     var temBens = g > 0, temServ = g < 1, ind = at === 'industria';
     var trat = src.trat || 'padrao';
     var pt = informado(src.pTrat) ? src.pTrat : 0;
@@ -218,8 +226,10 @@ var FusekCalc = (function () {
     var i = montarEntrada(prep);
     var temMargem = informado(inp.margem);
     var c = inp.regime === 'Simples' ? casoSimples(inp, i) : casoRegular(inp, i);
+    var opex = c.kind === 'regular' ? c.p.opex : c.hib[c.prim].opex;
+    var bloqueio = (temMargem && opex < -0.5) ? 'Compras, tributos e margem somam mais que o faturamento. A despesa operacional implícita fica negativa. Ajuste os valores.' : '';
     var linha = linhaReferencias(prep.usados);
-    return { inp: inp, i: i, temMargem: temMargem, ref: c, rotAtiv: ROT_ATIV[i.atividade], semPrazo: prep.semPrazo, referencias: prep.usados, linhaReferencias: linha };
+    return { inp: inp, i: i, temMargem: temMargem, ref: c, rotAtiv: ROT_ATIV[i.atividade], semPrazo: prep.semPrazo, referencias: prep.usados, linhaReferencias: linha, bloqueio: bloqueio };
   }
 
   function efeito(inp, caso, k) {

@@ -206,6 +206,17 @@ var FusekEngine = (function () {
       o.loc27_alef += x.w * x.alef * (x.f.icms + x.f.iss + x.f.ipi);
     });
     o.das = F * o.alef;
+    var mono = Math.min(1, Math.max(0, i.m || 0));
+    var stTot = Math.min(1, Math.max(0, i.st || 0));
+    var coberto = 1 - mono;
+    var stCob = Math.min(stTot, coberto);
+    var icmsAlef = 0;
+    o.partes.forEach(function (x) { icmsAlef += x.w * x.alef * x.h.icms; });
+    o.mono = mono;
+    o.coberto = coberto;
+    o.nao_coberto = mono > 1e-9;
+    o.das_icms_st = F * stCob * icmsAlef;
+    o.das_recolher = F * coberto * o.alef - o.das_icms_st;
     var r27 = P.cbs27 + P.ibs27;
     o.credito_cliente_27_por_1000 = 1000 * o.ci_alef;
     o.credito_cliente_27_mes = b2b * F * o.ci_alef;
@@ -296,27 +307,36 @@ var FusekEngine = (function () {
     var fr = 1 - i.z - P.red60 * i.r - P.red30 * i.r30, frc = i.credMix ? fr : 1;
     var r = reg * (P.cbs27 + P.ibs27);
     var locA = o.loc27_alef, ciA = o.ci_alef;
-    var phi = r * fr * (1 - locA), kcg = r * frc * (1 - ae), kcs = r * frc * (1 - isc), m = 1 - (alef - reg * ciA);
-    var R0 = mg * F, opex = F - C - F * alef - R0;
+    var taxaSt = F > 0 ? o.das_icms_st / F : 0;
+    var phi = r * fr * (1 - locA), kcg = r * frc * (1 - ae), kcs = r * frc * (1 - isc), m = 1 - (alef - reg * ciA - taxaSt);
+    var R0 = mg * F, opex = F - C - (F * alef - o.das_icms_st) - R0;
     var Cg = cg * C, Cs = C - Cg, Cp, cgp;
     if (comp === 'nota' && mode !== 'A') { var Cgp = Cg * (s + (1 - s) / (1 + kcg)), Csp = Cs * (s + (1 - s) / (1 + kcs)); Cp = Cgp + Csp; cgp = Cp > 0 ? Cgp / Cp : cg; }
     else { Cp = C; cgp = cg; }
-    var snG = P.sn_forn_alef * (P.sn_cbs27_share + P.sn_ibs27_share), snS = P.snS_alef * (P.snS_cbs27_share + P.snS_ibs27_share);
     function run(N) {
-      var das = N * (alef - reg * ciA), icms_das = N * locA * reg;
-      var deb = r * fr * (N - icms_das);
+      var das = N * (alef - reg * ciA - taxaSt), icms_das = N * locA * reg;
+      var base_v = N - icms_das;
       var cgN = cgp * Cp, csN = Cp - cgN;
       var base_c = cgN * (1 - s) - ae * cgN * (1 - s) + csN * (1 - s) * (1 - isc);
-      var cr_reg = r * frc * base_c, cr_sn = (cgN * s * snG + csN * s * snS) * reg;
-      var liq = Math.max(0, deb - cr_reg - cr_sn);
-      return { R: N - Cp - das + cr_sn - opex, das: das, icms_das: icms_das, deb: deb, cr_reg: cr_reg, cr_sn: cr_sn, liq: liq, base_c: base_c };
+      function um(rate, shG, shS) {
+        var debT = reg * rate * fr * base_v;
+        var crRegT = reg * rate * frc * base_c;
+        var crSnT = reg * (cgN * s * P.sn_forn_alef * shG + csN * s * P.snS_alef * shS);
+        var cred = crRegT + crSnT;
+        return { deb: debT, cr: cred, cr_reg: crRegT, cr_sn: crSnT, liq: Math.max(0, debT - cred), saldo: Math.max(0, cred - debT) };
+      }
+      var cbs = um(P.cbs27, P.sn_cbs27_share, P.snS_cbs27_share);
+      var ibs = um(P.ibs27, P.sn_ibs27_share, P.snS_ibs27_share);
+      var deb = cbs.deb + ibs.deb, cr_reg = cbs.cr_reg + ibs.cr_reg, cr_sn = cbs.cr_sn + ibs.cr_sn;
+      var liq = cbs.liq + ibs.liq;
+      return { R: N - Cp - das + cr_sn - opex, das: das, icms_das: icms_das, deb: deb, cr_reg: cr_reg, cr_sn: cr_sn, liq: liq, base_c: base_c, cbs: cbs, ibs: ibs };
     }
     var RF = run(F).R, N_N = F + (R0 - RF) / m, G_N = N_N * (1 + phi), N, G;
     if (mode === 'A') { N = F; G = F * (1 + phi); } else { G = F + kpt * (G_N - F); N = G / (1 + phi); }
     var x = run(N), Rc = G - (Cp + x.cr_reg) - x.das - x.liq - opex;
     var out = { G: G, N: N, Cp: Cp, phi: phi, m: m, RF: RF, N_N: N_N, G_N: G_N, deb: x.deb, cr: x.cr_reg + x.cr_sn, cr_sn: x.cr_sn, cr_reg: x.cr_reg, das: x.das, icms_das: x.icms_das,
       ibscbs_liq: x.liq, opex: opex, R: x.R, R0: R0, dR: x.R - R0, dR_pct: R0 ? (x.R - R0) / R0 : 0, preco_var: G / F - 1,
-      carga_total: reg ? x.icms_das + x.liq : o.cons_atual, chk: x.R - Rc, saldo_credor_ibscbs: reg ? (x.deb < x.cr_reg + x.cr_sn) : false, base_c: x.base_c, alef: alef };
+      carga_total: reg ? x.icms_das + x.liq : o.cons_atual, chk: x.R - Rc, saldo_credor_ibscbs: reg ? (x.cbs.saldo > 0.005 || x.ibs.saldo > 0.005) : false, base_c: x.base_c, alef: alef, cbs: x.cbs, ibs: x.ibs };
     if (mode === 'A' && reg) out.prova_A = F * ciA + x.cr_sn;
     return out;
   }
@@ -337,11 +357,13 @@ var FusekEngine = (function () {
       if (o.ipi_deb || o.ipi_cred) ln0.push(['Recolhimento de tributos', 'IPI líquido', -o.ipi_liq, Dx]);
       // v1: rótulos de comércio
       if (!o.iss && !o.ipi_deb && !o.ipi_cred) { ln0[0][1] = 'Vendas com ICMS e PIS/Cofins por dentro'; }
+      if (i.D) ln0.push(['Pagamento de outras despesas com crédito', 'Valor informado à parte das compras', -i.D, PMP]);
       return ln0;
     }
     var p = preco(i, ano, cen), deb = p.deb, cr = p.cr, liq = p.ibscbs_liq;
     var ln = [['Recebimento de clientes (bruto)', 'Preço pago pelo cliente (IBS/CBS por fora)', p.G, PMR],
               ['Pagamento a fornecedores (bruto)', 'Nota de compra com IBS/CBS por fora', -(p.Cp + p.cr_reg + p.ipi_cred), PMP]];
+    if (i.D) ln.push(['Pagamento de outras despesas com crédito', 'Despesa e IBS/CBS destacado na nota', -(i.D + (p.cr_D || 0)), PMP]);
     if (ano === '2027') ln.push(['Recolhimento de tributos', 'ICMS líquido', -p.icms_liq, Di]);
     if (ano === '2027' && p.iss) ln.push(['Recolhimento de tributos', 'ISS', -p.iss, Ds]);
     if (p.ipi_deb || p.ipi_cred) ln.push(['Recolhimento de tributos', 'IPI líquido (Zona Franca de Manaus)', -p.ipi_liq, Dx]);

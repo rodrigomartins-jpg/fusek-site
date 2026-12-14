@@ -15,6 +15,10 @@ function op(id, tpDoc, item) {
 // casos: [rótulo, entrada da interface, lado ('venda'|'compra'), item da API]
 function caso(rot, inp, lado, item, tpDoc, parte) {
   const preenchido = Object.assign({ st: 0, m: 0, s: 0, D: 0, PMR: 30, PMP: 30 }, inp);
+  if (preenchido.pServC == null) {
+    const at = preenchido.atividade || 'comercio';
+    preenchido.pServC = at === 'servicos' ? 1 : at === 'mista' ? 0.5 : 0;
+  }
   if (preenchido.ae == null && preenchido.a != null) preenchido.ae = preenchido.a;
   if (preenchido.isc == null && preenchido.iss != null) preenchido.isc = preenchido.iss;
   if (preenchido.ipiC == null && preenchido.ipi != null) preenchido.ipiC = preenchido.ipi;
