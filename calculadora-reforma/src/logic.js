@@ -81,7 +81,7 @@ var FusekCalc = (function () {
     add('ipi', p.ind && !p.sn);
     add('ipiC', p.ind && !p.sn);
     add('st', p.bensVenda);
-    add('m', true);
+    add('m', p.bensVenda);
     add('s', true);
     add('D', !p.sn);
     add('b2b', p.sn);
@@ -161,6 +161,20 @@ var FusekCalc = (function () {
     }
     var g = at === 'servicos' ? 0 : at === 'mista' ? 1 - src.pServ : 1;
     var cg = 1 - src.pServC;
+    if (src.regime === 'Simples') {
+      var stInf = informado(src.st) ? src.st : 0;
+      var mInf = informado(src.m) ? src.m : 0;
+      if (stInf > 1e-9 && mInf > 1e-9) {
+        var ei = new Error('ICMS-ST e monofásico estão preenchidos juntos. A calculadora não sabe quanto de uma parcela também é a outra. Deixe uma delas em zero.');
+        ei.code = 'INTERSECAO';
+        throw ei;
+      }
+      if (stInf > g + 1e-9) {
+        var es = new Error('A parcela com ICMS-ST não pode passar da parcela de mercadorias na receita.');
+        es.code = 'ST_ACIMA';
+        throw es;
+      }
+    }
     var temBens = g > 0, temServ = g < 1, ind = at === 'industria';
     var trat = src.trat || 'padrao';
     var pt = informado(src.pTrat) ? src.pTrat : 0;
@@ -174,7 +188,7 @@ var FusekCalc = (function () {
       pe: ind && informado(src.ipiC) ? src.ipiC : 0,
       zfm: ind && !!src.zfm,
       st: temBens && informado(src.st) ? src.st : 0,
-      m: informado(src.m) ? src.m : 0,
+      m: temBens && informado(src.m) ? src.m : 0,
       z: trat === 'zero' ? pt : 0, r: trat === 'r60' ? pt : 0, r30: trat === 'r30' ? pt : 0,
       credMix: at === 'comercio',
       s: informado(src.s) ? src.s : 0,
@@ -227,7 +241,9 @@ var FusekCalc = (function () {
     var temMargem = informado(inp.margem);
     var c = inp.regime === 'Simples' ? casoSimples(inp, i) : casoRegular(inp, i);
     var opex = c.kind === 'regular' ? c.p.opex : c.hib[c.prim].opex;
-    var bloqueio = (temMargem && opex < -0.5) ? 'Compras, tributos e margem somam mais que o faturamento. A despesa operacional implícita fica negativa. Ajuste os valores.' : '';
+    var bloqueio = '';
+    if (temMargem && opex < -0.5) bloqueio = 'Compras, tributos e margem somam mais que o faturamento. A despesa operacional implícita fica negativa. Ajuste os valores.';
+    else if (c.kind === 'regular' && informado(inp.D) && opex >= -0.5 && inp.D > opex + 0.5) bloqueio = 'Outras despesas com crédito superam a despesa operacional implícita. Confira se compras e despesas não se repetem.';
     var linha = linhaReferencias(prep.usados);
     return { inp: inp, i: i, temMargem: temMargem, ref: c, rotAtiv: ROT_ATIV[i.atividade], semPrazo: prep.semPrazo, referencias: prep.usados, linhaReferencias: linha, bloqueio: bloqueio };
   }

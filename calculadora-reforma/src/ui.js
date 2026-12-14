@@ -37,10 +37,13 @@
     var pscEl = $('pServC'), pscRaw = pscEl ? parseNum(pscEl.value) : { v: null, vazio: true };
     var psc = pscRaw.vazio || pscRaw.v == null ? null : pscRaw.v / 100;
     var pscEfetivo = psc == null ? (at === 'servicos' ? 1 : at === 'mista' ? 0.5 : 0) : psc;
+    var pServEl = $('pServ'), pServRaw = pServEl ? parseNum(pServEl.value) : { vazio: true };
+    var pServPct = pServRaw.vazio || pServRaw.v == null ? null : pServRaw.v / 100;
+    var bensVenda = at === 'comercio' || at === 'industria' || (at === 'mista' && (pServPct == null || pServPct < 1));
     var v = {
       icms: !sn && (at === 'comercio' || at === 'industria'), iss: !sn && at === 'servicos', issc: pscEfetivo > 0, pserv: at === 'mista',
       folha: sn && serv && $('enq').value === 'FR', b2bv: sn && (at === 'comercio' || at === 'industria'),
-      ptrat: $('trat').value !== 'padrao', icmsc: pscEfetivo < 1, st: bens, mono: true, ipi: at === 'industria' && !sn, desp: !sn, rbt: sn, enq: sn && serv
+      ptrat: $('trat').value !== 'padrao', icmsc: pscEfetivo < 1, st: bensVenda, mono: bensVenda, ipi: at === 'industria' && !sn, desp: !sn, rbt: sn, enq: sn && serv
     };
     v.b2br = sn && !v.b2bv; v.icmsR = bens && !v.icms && !sn; v.issR = !sn && at === 'mista';
     return { at: at, rg: rg, sn: sn, bens: bens, serv: serv, vis: v };
@@ -54,6 +57,8 @@
       industria: 'Matérias-primas, embalagens e serviços de empresas no mês, pelo valor das notas, sem o IPI. Aluguel não entra aqui.', mista: 'Mercadorias, materiais e serviços comprados de empresas no mês. Folha de salários e aluguel não entram aqui.' };
     $('hFat').textContent = c.sn ? 'Receita do mês. A alíquota do DAS sai da receita dos últimos 12 meses.' : hf[c.at];
     $('hCompras').textContent = hc[c.at];
+    var hMonoSn = $('hMonoSn');
+    if (hMonoSn) hMonoSn.hidden = !c.sn;
     if (c.sn && c.serv && $('enq').value === 'FR') { var f12 = $('folha12'); f12.parentElement.parentElement.hidden = false; }
     atualizarCatalogo();
   }
@@ -189,9 +194,10 @@
       var s = c.s;
       L.push('Simples Nacional: alíquotas e partilha de 2027 e 2028 dos Anexos XVIII a XXII da LC 214/2025 (Anexo III na redação da LC 227/2026). O total do DAS não muda nas faixas 1 a 5; a parcela de PIS e Cofins passa a ser CBS e IBS. Aplicado: ' + s.partes.map(function (p) { return E.ANEXOS[p.anexo].nome + ', ' + p.faixa + 'ª faixa, alíquota efetiva de ' + pct(p.alef, 2); }).join('; ') + (c.fatorR != null ? '; Fator R de ' + pct(c.fatorR, 1) + '.' : '.'));
       L.push('Crédito do cliente: no Simples, o cliente do regime regular aproveita a CBS e o IBS pagos no DAS; recolhendo por fora, aproveita o valor destacado na nota (LC 214, art. 47, § 9º).');
-      L.push('Recolhimento por fora: a janela para o 1º semestre de 2027 fechou em 30/10/2026 (Resolução CGSN nº 194/2026, DOU de 28/09/2026, efeito em 01/01/2027). A próxima janela é março de 2027, com efeito em julho de 2027, no calendário ordinário de setembro e março (LC 123, art. 13, § 10). O cálculo considera o mesmo faturamento e as mesmas compras.');
+      L.push('Recolhimento por fora: a janela para o 1º semestre de 2027 fechou em 30/10/2026 (Resolução CGSN nº 194/2026, DOU de 28/09/2026, efeito em 01/01/2027). Quem já fez a opção pode cancelá-la até 20/12/2026. A próxima janela é março de 2027, com efeito em julho de 2027, no calendário ordinário de setembro e março (LC 123, art. 13, § 10). O cálculo considera o mesmo faturamento e as mesmas compras.');
       L.push('IBS e CBS recolhidos por fora são apurados em separado e não se compensam entre si (LC 214, art. 47, § 1º, I).');
-      L.push('ICMS-ST em que a empresa é substituída sai da parcela de ICMS do DAS (LC 123, art. 18, § 4º-A). A parcela com PIS/Cofins monofásico não entra no resultado: as Resoluções CGSN nº 190 e 191/2026 ainda não foram validadas nesta calculadora.');
+      L.push('ICMS-ST é um percentual da receita total e só incide sobre mercadoria (LC 123, art. 18, § 4º-A). A parcela com PIS/Cofins monofásico não entra no resultado: a Resolução CGSN nº 190/2026, alterada pela nº 196/2026, não fecha essa parcela nesta calculadora.');
+      L.push('O efeito no caixa não é estimado no Simples.');
     }
     L.push('Fora do escopo: MEI, Imposto Seletivo, regimes específicos (combustíveis, serviços financeiros, imóveis, planos de saúde, entre outros), benefícios fiscais, DIFAL, exportação, IRPJ, CSLL e encargos sobre a folha. Saldo credor de IBS e CBS não é tratado como recebimento no mês.');
     L.push('2033 entra só como ordem de grandeza. As alíquotas de CBS e IBS desse ano ainda não estão fixadas. A indicação usa CBS de 10,5% e IBS entre 17,7% e 18,7%.');
@@ -233,8 +239,8 @@
       var p = c.p, z = c.pr[c.zero], F0 = p.F0;
       var t = efeitoTxt(z.dR, z.R0, z.R, res.temMargem, F);
       var caixa = res.semPrazo
-        ? kpi('Capital de giro', 'Informe os prazos para estimar o efeito no caixa', 'O preço e os tributos acima não usam esses prazos.', '', 'frase')
-        : kpi('Capital de giro', brl100s(c.dNcg), diasS(c.dNcgDias) + ' de faturamento, no preço que preserva o resultado. Valor negativo indica menos capital empatado.', 'cor-' + K.corCaixa(c.dNcgDias));
+        ? kpi('Impacto estimado no capital de giro', 'Informe os prazos para estimar o efeito no caixa', 'O preço e os tributos acima não usam esses prazos.', '', 'frase')
+        : kpi('Impacto estimado no capital de giro', brl100s(c.dNcg), diasS(c.dNcgDias) + ' de faturamento, no preço que preserva o resultado. Valor negativo indica menos capital empatado.', 'cor-' + K.corCaixa(c.dNcgDias));
       out += '<div class="kpis3">' +
         kpi('Preço que preserva o resultado', varTxt(p.preco_var, p.G - F0), 'Preço ao cliente de ' + brl100(p.G) + ' por mês, com IBS e CBS, contra ' + brl100(F0) + ' hoje' + (i.p > 0 ? ' (com IPI)' : '') + '.') +
         kpi('Se o preço ficar como hoje', t.v, t.s, '', t.cls) +
@@ -257,23 +263,26 @@
       var s = c.s, h = c.hib, pr = h[c.prim], z2 = h[c.zero];
       var monoCheio = s.mono >= 1 - 1e-9;
       if (monoCheio) {
-        out += '<p class="usados">Cenário ainda não coberto. A receita informada é de PIS/Cofins monofásico. As regras de 2027 (Resoluções CGSN nº 190 e 191/2026) ainda não estão validadas nesta calculadora.</p>';
+        out += '<p class="usados">Cenário ainda não coberto. A receita informada é de PIS/Cofins monofásico. A Resolução CGSN nº 190/2026, alterada pela nº 196/2026, não fecha essa parcela nesta calculadora.</p>';
       } else {
         var anex = s.partes.map(function (q) { return 'Anexo ' + q.anexo + ', ' + q.faixa + 'ª faixa'; }).join(' e ');
         var dasPag = s.das_recolher;
         var monoParc = s.nao_coberto;
-        var subDas = 'DAS de ' + brl0(dasPag) + ' por mês (' + pct(s.alef, 2) + ', ' + anex + (c.fatorR != null ? ', Fator R de ' + pct(c.fatorR, 1) : '') + ').';
-        if (!monoParc) subDas += ' O total não muda; PIS e Cofins viram CBS e IBS dentro do DAS.';
+        if (monoParc) {
+          out += '<p class="usados">Subtotal do DAS, fora do monofásico: ' + brl0(dasPag) + ' por mês (' + pct(s.alef, 2) + ', ' + anex + '). A parcela monofásica (' + pct(s.mono, 0) + ') está em cenário ainda não coberto. Sem preço, crédito ou comparação nessa parcela.</p>';
+          out += '<p class="usados">O efeito no caixa não é estimado no Simples.</p>';
+        } else {
+        var subDas = 'DAS de ' + brl0(dasPag) + ' por mês (' + pct(s.alef, 2) + ', ' + anex + (c.fatorR != null ? ', Fator R de ' + pct(c.fatorR, 1) : '') + '). O total não muda; PIS e Cofins viram CBS e IBS dentro do DAS.';
         if (s.das_icms_st > 0.5) subDas += ' O ICMS-ST do substituído fica fora do DAS (LC 123, art. 18, § 4º-A).';
-        if (monoParc) subDas += ' A parcela monofásica (' + pct(s.mono, 0) + ') está em cenário ainda não coberto.';
         var t2 = efeitoTxt(z2.dR, z2.R0, z2.R, res.temMargem, F);
         out += '<div class="kpis3">' +
-          kpi(monoParc ? 'DAS da parcela fora do monofásico' : 'Permanecer no Simples', monoParc ? brl0(dasPag) : 'Carga mantida', subDas) +
+          kpi('Permanecer no Simples', 'Carga mantida', subDas) +
           kpi('Crédito que o cliente empresa aproveita', brl100(s.credito_cliente_27_mes), 'por mês no Simples, sobre ' + pct(i.b2b, 0) + ' de vendas a empresas. Recolhendo IBS/CBS por fora: ' + brl100(s.h_credito_cliente_mes) + ' por mês.') +
-          (monoParc ? '' : kpi('Recolhendo IBS/CBS por fora', varTxt(pr.preco_var, pr.G - pr.G / (1 + pr.preco_var)), 'é o reajuste que preserva o resultado. Sem reajuste: ' + t2.v.toLowerCase() + ' ' + t2.s, '', '')) +
+          kpi('Recolhendo IBS/CBS por fora', varTxt(pr.preco_var, pr.G - pr.G / (1 + pr.preco_var)), 'é o reajuste que preserva o resultado. Sem reajuste: ' + t2.v.toLowerCase() + ' ' + t2.s, '', '') +
           '</div>';
         if (pr.saldo_credor_ibscbs) out += '<p class="usados">' + SALDO + '</p>';
-        if (!monoParc) {
+        out += '<p class="usados">O efeito no caixa não é estimado no Simples.</p>';
+        {
           var dasFora = z2.das;
           var rows2 = [
             { c: ['DAS', brl0(dasPag), brl0(dasFora)] },
@@ -282,6 +291,7 @@
             { c: ['Crédito que o cliente empresa aproveita', brl0(s.credito_cliente_27_mes), brl0(i.b2b * z2.deb)] }];
           out += '<h3 class="bloco-t">Simples Nacional em 2027: permanecer ou recolher IBS/CBS por fora</h3>' + tabela(['Com o preço de hoje', 'Permanecer', 'Por fora'], rows2);
           out += '<h3 class="bloco-t">Repasse ao preço, recolhendo por fora</h3>' + sliderHtml('Quanto do reajuste você espera repassar ao cliente');
+        }
         }
       }
     }
@@ -333,7 +343,23 @@
     try { estado.res = K.calcular(r.inp); }
     catch (e) {
       semResultado();
-      if (e.code === 'FALTA_DADO' || e.code === 'MISTA_SPLIT') { marcarFaltas(e.faltas && e.faltas.length ? e.faltas : K.requisitos(r.inp)); return; }
+      if (e.code === 'FALTA_DADO' || e.code === 'MISTA_SPLIT') {
+        marcarFaltas(e.faltas && e.faltas.length ? e.faltas : K.requisitos(r.inp));
+        var campo = document.querySelector('.campo-erro');
+        var avisoCampo = campo ? $('erro-' + campo.id) : null;
+        var linhaCampo = avisoCampo && avisoCampo.textContent ? avisoCampo.textContent : 'Informe o valor ou use os valores de referência.';
+        er.innerHTML = '<ul><li>' + linhaCampo + '</li></ul>';
+        er.hidden = false;
+        if (campo && campo.focus) campo.focus();
+        return;
+      }
+      if (e.code === 'ST_ACIMA' || e.code === 'INTERSECAO') {
+        er.innerHTML = '<ul><li>' + e.message + '</li></ul>';
+        er.hidden = false;
+        var det = document.querySelector('details.mais');
+        if (det) det.open = true;
+        return;
+      }
       var msg = e.code === 'RBT12_ZERO'
         ? 'Receita dos últimos 12 meses: informe um valor maior que zero.'
         : (e.code === 'SIMPLES_FAIXA6' ? 'A receita de 12 meses supera R$ 3,6 milhões, situação que esta calculadora não cobre.' : 'Não foi possível calcular com os dados informados. Confira os valores.');
@@ -347,6 +373,7 @@
   $('referencia').addEventListener('change', atualizarCatalogo);
   ['pServ', 'pServC', 'faturamento'].forEach(function (id) { var el = $(id); if (el) el.addEventListener('input', atualizarCatalogo); });
   if ($('pServC')) $('pServC').addEventListener('input', aplicarVisibilidade);
+  if ($('pServ')) $('pServ').addEventListener('input', aplicarVisibilidade);
   $('form').addEventListener('input', marcarDesatualizado);
   $('form').addEventListener('change', marcarDesatualizado);
   $('form').addEventListener('submit', calcular);

@@ -112,6 +112,7 @@ var FusekEngine = (function () {
       o[t + '27_cr_D'] = al * D;
       o[t + '27_cr'] = o[t + '27_cr_reg'] + o[t + '27_cr_sn'] + o[t + '27_cr_D'];
       o[t + '27_liq'] = Math.max(0, o[t + '27_deb'] - o[t + '27_cr']);
+      o[t + '27_saldo'] = Math.max(0, o[t + '27_cr'] - o[t + '27_deb']);
     });
     o.ipi27_liq = i.zfm ? o.ipi_liq : 0;
     o.T_2027 = o.icms_liq + o.iss + o.cbs27_liq + o.ibs27_liq;
@@ -126,6 +127,7 @@ var FusekEngine = (function () {
         o[k + '_cr_D'] = al * D;
         o[k + '_cr'] = o[k + '_cr_reg'] + o[k + '_cr_sn'] + o[k + '_cr_D'];
         o[k + '_liq'] = Math.max(0, o[k + '_deb'] - o[k + '_cr']);
+        o[k + '_saldo'] = Math.max(0, o[k + '_cr'] - o[k + '_deb']);
       });
       o['T_2033' + sc] = o['cbs33' + sc + '_liq'] + o['ibs33' + sc + '_liq'];
     });
@@ -196,27 +198,45 @@ var FusekEngine = (function () {
     var P0 = o.partes[0];
     o.faixa = P0.faixa; o.anexo = P0.anexo;
     o.alef = 0; o.cons_atual = 0; o.cons_2027 = 0; o.cons_2033 = 0; o.sh_ci = 0; o.sh_loc27 = 0; o.ci_alef = 0; o.loc27_alef = 0;
+    o.icms_rate = 0; o.iss_rate = 0; o.ipi_rate = 0;
     o.partes.forEach(function (x) {
-      var dasx = F * x.w * x.alef;
       o.alef += x.w * x.alef;
-      o.cons_atual += dasx * (x.h.pc + (1 - st) * x.h.icms + x.h.iss + x.h.ipi);
-      o.cons_2027 += dasx * (x.f.cbs + x.f.ibs + (1 - st) * x.f.icms + x.f.iss + x.f.ipi);
-      o.cons_2033 += dasx * (x.h.pc + x.h.icms + x.h.iss);
       o.ci_alef += x.w * x.alef * (x.f.cbs + x.f.ibs);
+      o.icms_rate += x.w * x.alef * x.f.icms;
+      o.iss_rate += x.w * x.alef * x.f.iss;
+      o.ipi_rate += x.w * x.alef * x.f.ipi;
       o.loc27_alef += x.w * x.alef * (x.f.icms + x.f.iss + x.f.ipi);
     });
     o.das = F * o.alef;
     var mono = Math.min(1, Math.max(0, i.m || 0));
     var stTot = Math.min(1, Math.max(0, i.st || 0));
-    var coberto = 1 - mono;
-    var stCob = Math.min(stTot, coberto);
-    var icmsAlef = 0;
-    o.partes.forEach(function (x) { icmsAlef += x.w * x.alef * x.h.icms; });
+    var icmsReais = 0, pesoBens = 0;
+    o.partes.forEach(function (x) {
+      if (x.h.icms > 1e-12) { icmsReais += F * x.w * x.alef * x.h.icms; pesoBens += x.w; }
+    });
+    o.peso_bens = pesoBens;
     o.mono = mono;
-    o.coberto = coberto;
+    o.coberto = 1 - mono;
     o.nao_coberto = mono > 1e-9;
-    o.das_icms_st = F * stCob * icmsAlef;
-    o.das_recolher = F * coberto * o.alef - o.das_icms_st;
+    o.intersecao = mono > 1e-9 && stTot > 1e-9;
+    o.st_acima = stTot > pesoBens + 1e-9;
+    var stSobreBens = (!o.intersecao && !o.st_acima && pesoBens > 0) ? stTot / pesoBens : 0;
+    o.partes.forEach(function (x) {
+      var dasx = F * x.w * x.alef;
+      o.cons_atual += dasx * (x.h.pc + (1 - st) * x.h.icms + x.h.iss + x.h.ipi);
+      o.cons_2027 += dasx * (x.f.cbs + x.f.ibs + (1 - st) * x.f.icms + x.f.iss + x.f.ipi);
+      o.cons_2033 += dasx * (x.h.pc + x.h.icms + x.h.iss);
+    });
+    if (o.intersecao || o.st_acima) {
+      o.das_icms_st = 0;
+      o.das_recolher = null;
+    } else if (mono > 1e-9) {
+      o.das_icms_st = 0;
+      o.das_recolher = F * (1 - mono) * o.alef;
+    } else {
+      o.das_icms_st = pesoBens > 0 ? icmsReais * stSobreBens : 0;
+      o.das_recolher = o.das - o.das_icms_st;
+    }
     var r27 = P.cbs27 + P.ibs27;
     o.credito_cliente_27_por_1000 = 1000 * o.ci_alef;
     o.credito_cliente_27_mes = b2b * F * o.ci_alef;
@@ -291,7 +311,7 @@ var FusekEngine = (function () {
     var Rc = (G - ipiV) - (Cp + cr_reg + cr_D) - icms - res.iss - (cbs + ibs) - opex + (ipiC - ipiC);
     var out = { G: G, N: N, Cp: Cp, phi: phi, phiG: phiG, F0: F0, m: m, RF: RF, N_N: N_N, G_N: G_N, deb: deb, cr: cr_reg + cr_sn + cr_D, cr_reg: cr_reg, cr_sn: cr_sn,
       ibscbs_liq: cbs + ibs, icms_liq: icms, iss: res.iss, ipi_liq: ipiL, ipi_deb: ipiV, ipi_cred: ipiC, opex: opex, R: res.R, R0: R0, dR: res.R - mg * F, dR_pct: R0 ? (res.R - R0) / R0 : 0, preco_var: G / F0 - 1,
-      carga_total: icms + res.iss + cbs + ibs, chk: res.R - Rc, nonlinear: nonlinear, saldo_credor_ibscbs: (deb < cr_reg + cr_sn + cr_D), det: o, cbs_liq: cbs, ibs_liq: ibs, cr_D: cr_D };
+      carga_total: icms + res.iss + cbs + ibs, chk: res.R - Rc, nonlinear: nonlinear, saldo_credor_ibscbs: ((o['cbs' + sfx + '_saldo'] || 0) > 0.005 || (o['ibs' + sfx + '_saldo'] || 0) > 0.005), det: o, cbs_liq: cbs, ibs_liq: ibs, cbs_saldo: o['cbs' + sfx + '_saldo'] || 0, ibs_saldo: o['ibs' + sfx + '_saldo'] || 0, cr_D: cr_D };
     if (mode === 'A' && ano === '2027') out.prova_A = o0.pc_liq + cr_sn;
     return out;
   }
@@ -306,8 +326,9 @@ var FusekEngine = (function () {
     var cfg = CEN[cen === 'PERM' ? 'NEU' : cen], mode = cfg[0], comp = cfg[1], kpt = cfg[2];
     var fr = 1 - i.z - P.red60 * i.r - P.red30 * i.r30, frc = i.credMix ? fr : 1;
     var r = reg * (P.cbs27 + P.ibs27);
-    var locA = o.loc27_alef, ciA = o.ci_alef;
+    var ciA = o.ci_alef;
     var taxaSt = F > 0 ? o.das_icms_st / F : 0;
+    var locA = Math.max(0, (o.icms_rate || 0) - taxaSt) + (o.iss_rate || 0) + (o.ipi_rate || 0);
     var phi = r * fr * (1 - locA), kcg = r * frc * (1 - ae), kcs = r * frc * (1 - isc), m = 1 - (alef - reg * ciA - taxaSt);
     var R0 = mg * F, opex = F - C - (F * alef - o.das_icms_st) - R0;
     var Cg = cg * C, Cs = C - Cg, Cp, cgp;

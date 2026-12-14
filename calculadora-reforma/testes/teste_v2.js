@@ -149,6 +149,10 @@ ATIV.forEach(at => REG.forEach(rg => {
     const inp = { atividade: at, regime: rg, F, C: F * rnd() * 1.2, a: pk([0.07, 0.12, 0.18, 0.2]), ae: pk([null, 0.04, 0.12]), iss: pk([0.02, 0.03, 0.05]), ipi: pk([0, 0.05, 0.15]), ipiC: pk([null, 0, 0.1]), zfm: rnd() < 0.1,
       pServ: rnd(), pServC: rnd(), folha12: pk([null, 0, F * 3, F * 6]), enq: pk(['FR', 'III', 'IV']), margem: pk([null, 0, 0.05, 0.2, -0.03]), b2b: pk([0, 0.5, 1]), PMR: pk([0, 30, 90]), PMP: pk([0, 30, 60]),
       trat: pk(['padrao', 'r30', 'r60', 'zero']), pTrat: pk([null, 0.5]), st: pk([0, 0.5]), m: pk([0, 0.3]), s: pk([0, 0.25]), D: pk([0, F * 0.02]), premissa: pk(['base', 'nota']) };
+    const bens = at === 'servicos' ? 0 : at === 'mista' ? Math.max(0, 1 - inp.pServ) : 1;
+    if (inp.st > bens) inp.st = bens;
+    if (inp.st > 0 && inp.m > 0) inp.m = 0;
+    if (!bens) inp.m = 0;
     try {
       const c = calc(inp).ref;
       const vals = c.kind === 'regular' ? [c.p.G, c.T_27, c.dNcg, c.pr.B1.dR] : [c.hib.NEU.G, c.s.das, c.hib.B1.dR];
@@ -231,10 +235,19 @@ ATIV.forEach(at => REG.forEach(rg => {
   eq(g, '100% monofásico: sem DAS no resultado', mono.das_recolher, 0, 0.01);
   yes(g, '100% monofásico marcado como não coberto', mono.nao_coberto === true && mono.mono === 1);
   const ambos = E.simples(Object.assign({}, base, { st: 1, m: 0.4 }));
-  const coberto = 100000 * 0.08825 * 0.6 * (1 - 0.335);
-  eq(g, 'ST não incide de novo sobre a parcela monofásica', ambos.das_recolher, coberto, 0.05);
-  const duplicado = 100000 * 0.08825 * 0.6 - 100000 * 0.08825 * 0.335;
-  yes(g, 'não há redução dupla', Math.abs(ambos.das_recolher - duplicado) > 50);
+  yes(g, 'ST e monofásico juntos não viram um DAS', ambos.intersecao === true && ambos.das_recolher == null);
+  const m40 = E.simples(Object.assign({}, base, { st: 0, m: 0.4, b2b: 1 }));
+  const m00 = E.simples(Object.assign({}, base, { st: 0, m: 0, b2b: 1 }));
+  eq(g, '40% monofásico: subtotal do DAS', m40.das_recolher, 5295, 0.01);
+  eq(g, 'o crédito do motor ainda usa a receita inteira', m40.credito_cliente_27_mes, m00.credito_cliente_27_mes, 0.01);
+  eq(g, 'crédito no Simples com b2b 100%', m00.credito_cliente_27_mes, 1367.88, 0.02);
+  const mix = E.simples({ regime: 'Simples', atividade: 'mista', F: 100000, C: 10000, g: 0.5, cg: 1, rbt12: 1200000, enq: 'III', folha12: 400000, st: 0.5, m: 0, s: 0, a: 0, ae: 0, iss: 0, b2b: 0, PMR: 30, PMP: 30, margem: 0 });
+  eq(g, 'mista 50% ST: a exclusão antiga, ponderada de novo, dava 10.188,41', mix.das - mix.das_icms_st * 0.5, 10188.41, 0.02);
+  eq(g, 'mista 50% ST: DAS a recolher', mix.das_recolher, 9449.31, 0.02);
+  const hSt = E.hibrido(Object.assign({}, base, { st: 1, m: 0 }), 'A');
+  eq(g, '100% ST: base do IBS/CBS não tira ICMS que não está no DAS', hSt.icms_das, 0, 0.05);
+  const h0 = E.hibrido(Object.assign({}, base, { st: 0, m: 0 }), 'A');
+  eq(g, 'sem ST o ICMS do DAS continua na base', h0.icms_das, 2956.375, 0.05);
   const tela = calc({ atividade: 'comercio', regime: 'Simples', F: 100000, C: 20000, rbt12: 1200000, st: 1, m: 0, b2b: 0, margem: null });
   eq(g, 'a tela usa o DAS a recolher', tela.ref.s.das_recolher, 5868.625, 0.02);
   yes(g, 'monofásico zero não esconde o DAS', tela.ref.s.nao_coberto === false);
@@ -286,6 +299,28 @@ ATIV.forEach(at => REG.forEach(rg => {
   yes(g, 'zero não é reescrito na linha', zero.linhaReferencias.indexOf('parcela das compras com serviços 100%') < 0);
   const mista = calc({ atividade: 'comercio', regime: 'Presumido', F: 100000, C: 100000, a: 0.18, ae: 0.18, isc: 0.05, pServC: 0.25, margem: 0.08 });
   eq(g, '25% de serviços nas compras de comércio', mista.ref.o0.icms_cred, 0.18 * 75000, 0.01);
+})();
+// 16. Forma: bloqueios do caso SP e das despesas, saldo por tributo, ST da receita total
+(function () {
+  const g = 'revisao da forma';
+  function tenta(inp) { try { return calcularInformado(inp); } catch (e) { return e; } }
+  const sp = calc({ atividade: 'comercio', regime: 'Presumido', F: 100000, C: 105000, a: 0.18, ae: 0.18, st: 0, m: 0, s: 0, D: 0, pServC: 0, PMR: 30, PMP: 30, margem: 0.08, premissa: 'nota' });
+  eq(g, 'o motor do caso SP continua em 96.318,80', Math.round(sp.ref.pr.NEU_AP.G * 100) / 100, 96318.80);
+  eq(g, 'despesa implícita do caso SP', sp.ref.p.opex, -15993, 0.5);
+  yes(g, 'a forma bloqueia o caso SP', sp.bloqueio.indexOf('despesa operacional implícita fica negativa') >= 0);
+  const desp = calc({ atividade: 'comercio', regime: 'Real', F: 100000, C: 60000, a: 0.18, ae: 0.18, st: 0, m: 0, s: 0, D: 50000, pServC: 0, PMR: 30, PMP: 30, margem: 0.08 });
+  eq(g, 'despesa implícita com D de 50 mil', desp.ref.p.opex, 24800, 0.5);
+  yes(g, 'despesas acima da sobra bloqueiam', desp.bloqueio.indexOf('superam a despesa operacional implícita') >= 0);
+  const split = calc({ atividade: 'servicos', regime: 'Presumido', F: 100000, C: 61500, iss: 0.05, isc: 0.05, pServC: 1, st: 0, m: 0, s: 0.5, D: 0, PMR: 30, PMP: 30, margem: 0.1, trat: 'r60', pTrat: 1 });
+  eq(g, 'CBS a recolher no preço neutro', split.ref.p.cbs_liq, 76.89, 0.02);
+  eq(g, 'saldo de IBS no preço neutro', split.ref.p.ibs_saldo, 0.55, 0.02);
+  yes(g, 'o saldo de um tributo acende a linha', split.ref.saldoCredor === true && split.ref.p.deb > split.ref.p.cr);
+  const acima = tenta({ atividade: 'mista', regime: 'Simples', F: 100000, C: 20000, pServ: 0.5, pServC: 0, rbt12: 1200000, enq: 'III', folha12: 400000, st: 0.6, m: 0, s: 0, b2b: 0, ae: 0.18, iss: 0.02, isc: 0.05, PMR: 30, PMP: 30 });
+  yes(g, 'ST acima da mercadoria não calcula', acima && acima.code === 'ST_ACIMA');
+  const junto = tenta({ atividade: 'comercio', regime: 'Simples', F: 100000, C: 20000, pServC: 0, rbt12: 1200000, st: 0.2, m: 0.4, s: 0, b2b: 0, ae: 0.18, PMR: 30, PMP: 30 });
+  yes(g, 'ST e monofásico juntos não calculam', junto && junto.code === 'INTERSECAO');
+  const serv = K.requisitos({ atividade: 'servicos', regime: 'Simples', enq: 'III' });
+  yes(g, 'serviço puro no Simples não pede monofásico', serv.every(function (r) { return r.key !== 'm' && r.key !== 'st'; }));
 })();
 const out = { total: ok + fail, ok, fail, grupos };
 fs.writeFileSync(__dirname + '/resultado_testes_v2.json', JSON.stringify(out, null, 1));
