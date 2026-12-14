@@ -332,9 +332,9 @@ ATIV.forEach(at => REG.forEach(rg => {
   yes(g, 'preço de +4,6%', Math.abs(r.ref.p.preco_var - 0.046) < 0.0015);
   const queda = Math.abs(r.ref.pr.B1.dR);
   eq(g, 'queda de R$ 3.500 sem reajuste', Math.round(queda / 50) * 50, 3500, 50);
-  const faixas = { Nenhuma: 0, Poucas: 0.25, Metade: 0.5, 'A maioria': 0.75, 'Quase todas': 1 };
+  const faixas = { Nenhuma: 0, Poucas: 0.25, Metade: 0.5, 'A maioria': 0.75, Todas: 1 };
   Object.keys(faixas).forEach(function (nome) {
-    eq(g, 'faixa ' + nome, faixas[nome] * 100, { Nenhuma: 0, Poucas: 25, Metade: 50, 'A maioria': 75, 'Quase todas': 100 }[nome]);
+    eq(g, 'faixa ' + nome, faixas[nome] * 100, { Nenhuma: 0, Poucas: 25, Metade: 50, 'A maioria': 75, Todas: 100 }[nome]);
   });
   const comPrazo = K.calcular(Object.assign({}, prep.src, { referencia: true, PMR: null, PMP: null }));
   yes(g, 'aceitar 30 dias declara a referência', comPrazo.linhaReferencias === 'Prazos de 30 dias, valores de referência.' && comPrazo.semPrazo === false);
