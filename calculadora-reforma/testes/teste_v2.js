@@ -1,0 +1,149 @@
+
+// Testes automatizados do motor v2 (segmento x regime, conferências manuais pela lei, bordas)
+const fs = require('fs'), vm = require('vm');
+const ctx = {}; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(__dirname + '/../src/engine.js', 'utf8') + fs.readFileSync(__dirname + '/../src/logic.js', 'utf8') + '\nthis.E=FusekEngine;this.K=FusekCalc;', ctx);
+const E = ctx.E, K = ctx.K;
+let ok = 0, fail = 0; const grupos = {};
+function reg(g, pass, msg) { grupos[g] = grupos[g] || { ok: 0, fail: 0 }; if (pass) { ok++; grupos[g].ok++; } else { fail++; grupos[g].fail++; console.log('FALHA [' + g + ']', msg); } }
+function eq(g, label, got, want, tol) { tol = tol == null ? 0.01 : tol; reg(g, Math.abs(got - want) <= tol, label + ': obtido ' + got + ', esperado ' + want); }
+function yes(g, label, cond) { reg(g, !!cond, label); }
+const fin = x => typeof x === 'number' ? isFinite(x) : true;
+
+// 1. Matriz segmento x regime: roda, sem NaN, neutro preserva o resultado, identidade contábil (chk) zerada
+const ATIV = ['comercio', 'servicos', 'industria', 'mista'], REG = ['Simples', 'Presumido', 'Real'];
+ATIV.forEach(at => REG.forEach(rg => {
+  const g = 'matriz ' + at + ' x ' + rg;
+  const inp = { atividade: at, regime: rg, F: rg === 'Simples' ? 70000 : 250000, C: rg === 'Simples' ? 25000 : 110000, a: 0.18, iss: 0.04, ipi: 0.08, pServ: 0.4, pServC: 0.25, folha12: 220000, margem: 0.1, b2b: 0.5, PMR: 30, PMP: 30 };
+  let r; try { r = K.calcular(inp); yes(g, 'calcula sem exceção', true); } catch (e) { yes(g, 'exceção ' + e.message, false); return; }
+  const c = r.ref;
+  if (c.kind === 'regular') {
+    eq(g, 'neutro preserva o resultado (dR)', c.pr.NEU.dR, 0, 1e-6);
+    eq(g, 'neutro (nota) preserva o resultado', c.pr.NEU_AP.dR, 0, 1e-6);
+    eq(g, 'identidade do resultado (chk)', c.p.chk, 0, 1e-6);
+    yes(g, 'valores finitos', [c.T_atual, c.T_27, c.dNcg, c.p.G, c.pr.B1.dR, c.ind33.a.G, c.ind33.b.G].every(fin));
+    yes(g, '2033 alto >= 2033 base', c.ind33.a.G >= c.ind33.b.G - 1e-6);
+    eq(g, 'repasse 100% = neutro', K.efeito(inp, c, 1).dR, 0, 1e-6);
+    eq(g, 'repasse 0% = preço mantido', K.efeito(inp, c, 0).dR, c.pr.B1.dR, 1e-6);
+  } else {
+    eq(g, 'permanência: consumo do DAS 2027 = hoje', c.s.cons_2027, c.s.cons_atual, 1e-6);
+    eq(g, 'por fora: neutro preserva o resultado', c.hib.NEU.dR, 0, 1e-6);
+    eq(g, 'por fora: identidade do resultado', c.hib.NEU.chk, 0, 1e-6);
+    eq(g, 'permanência: preço neutro = preço de hoje', c.hib.PERM.G, inp.F, 1e-6);
+    yes(g, 'crédito ao cliente por fora >= no Simples', c.s.h_credito_cliente_mes >= c.s.credito_cliente_27_mes - 1e-6);
+  }
+}));
+
+// 2. Conferência manual: serviços, Lucro Presumido (F 100 mil, compras 15 mil, ISS 5%, margem 15%)
+(function () {
+  const g = 'manual serviços Presumido', r = K.calcular({ atividade: 'servicos', regime: 'Presumido', F: 100000, C: 15000, iss: 0.05, margem: 0.15 }), c = r.ref;
+  eq(g, 'ISS hoje', c.hoje.ISS, 5000); eq(g, 'PIS/Cofins cumulativo 3,65% (ISS na base)', c.hoje['PIS/Cofins'], 3650);
+  eq(g, 'base IBS/CBS da venda sem ISS (art. 12 §2 V)', c.o0.b27_v, 95000); eq(g, 'CBS débito 10,4%', c.o0.cbs27_deb, 9880);
+  eq(g, 'IBS débito 0,1%', c.o0.ibs27_deb, 95); eq(g, 'crédito CBS das compras (base sem ISS do fornecedor)', c.o0.cbs27_cr, 1482);
+  const N = 91350 / 0.95, G = N * (1 + 0.105 * 0.95);
+  eq(g, 'preço neutro ao cliente', c.p.G, G, 0.01); eq(g, 'variação do preço neutro', c.p.preco_var, G / 100000 - 1, 1e-9);
+  const N1 = 100000 / 1.09975; eq(g, 'preço mantido: efeito no resultado', c.pr.B1.dR, (0.95 * N1 - 76350) - 15000, 0.01);
+})();
+// 3. Conferência manual: serviços com redução de 30% e 60%
+(function () {
+  const g = 'manual reduções', b = { atividade: 'servicos', regime: 'Presumido', F: 100000, C: 15000, iss: 0.05, margem: 0.15 };
+  const r30 = K.calcular(Object.assign({}, b, { trat: 'r30' })).ref, r60 = K.calcular(Object.assign({}, b, { trat: 'r60' })).ref, rz = K.calcular(Object.assign({}, b, { trat: 'zero' })).ref;
+  eq(g, 'CBS com 30%: 7,28%', r30.o0.cbs27_deb, 0.0728 * 95000); eq(g, 'CBS com 60%: 4,16%', r60.o0.cbs27_deb, 0.0416 * 95000);
+  eq(g, 'crédito das compras mantido com 30% (art. 47 §10)', r30.o0.cbs27_cr, 1482); eq(g, 'crédito mantido com alíquota zero (art. 52)', rz.o0.cbs27_cr, 1482);
+  eq(g, 'alíquota zero: débito nulo', rz.o0.cbs27_deb, 0); yes(g, 'alíquota zero: sem recolhimento', rz.p.ibscbs_liq === 0 && rz.saldoCredor === true);
+  const parc = K.calcular(Object.assign({}, b, { trat: 'r60', pTrat: 0.5 })).ref; eq(g, 'redução de 60% em metade das vendas', parc.o0.fr, 0.7, 1e-12);
+})();
+// 4. Conferência manual: indústria, Lucro Presumido com IPI
+(function () {
+  const g = 'manual indústria Presumido', c = K.calcular({ atividade: 'industria', regime: 'Presumido', F: 400000, C: 220000, a: 0.18, ipi: 0.10, ipiC: 0.05, margem: 0.10 }).ref;
+  eq(g, 'ICMS líquido', c.hoje.ICMS, 32400); eq(g, 'PIS/Cofins cumulativo', c.hoje['PIS/Cofins'], 11972); eq(g, 'IPI líquido hoje', c.hoje.IPI, 29000);
+  eq(g, 'IPI em 2027 (zerado, fora da ZFM)', c.f27.IPI, 0); eq(g, 'base IBS/CBS sem ICMS', c.o0.b27_v, 328000);
+  eq(g, 'preço neutro', c.p.G, 385400 * 1.0861, 0.01); eq(g, 'preço de hoje com IPI', c.p.F0, 440000);
+  const z = K.calcular({ atividade: 'industria', regime: 'Presumido', F: 400000, C: 220000, a: 0.18, ipi: 0.10, ipiC: 0.05, margem: 0.10, zfm: true }).ref;
+  yes(g, 'ZFM: IPI mantido em 2027 (positivo, mesma alíquota)', z.f27.IPI > 0 && Math.abs(z.f27.IPI - (0.10 * z.p.N - 11000)) < 0.01); eq(g, 'ZFM: identidade', z.p.chk, 0, 1e-6); eq(g, 'ZFM: neutro preserva', z.pr.NEU.dR, 0, 1e-6);
+  const real = K.calcular({ atividade: 'industria', regime: 'Real', F: 400000, C: 220000, a: 0.18, ipi: 0.10, ipiC: 0.05, margem: 0.10 }).ref;
+  eq(g, 'Real: PIS/Cofins não cumulativo', real.hoje['PIS/Cofins'], 0.0925 * (328000 - (220000 - 39600)), 0.01);
+})();
+// 5. Mista: ICMS só na parcela de mercadorias, ISS só na de serviços
+(function () {
+  const g = 'manual mista', c = K.calcular({ atividade: 'mista', regime: 'Real', F: 200000, C: 100000, pServ: 0.4, pServC: 0.4, iss: 0.05, a: 0.18, margem: 0.1 }).ref;
+  eq(g, 'ICMS débito sobre 60%', c.o0.icms_deb, 0.18 * 120000); eq(g, 'ISS sobre 40%', c.o0.iss, 4000); eq(g, 'base IBS/CBS', c.o0.b27_v, 200000 - 21600 - 4000);
+  yes(g, 'comércio puro e serviços puros delimitam a mista', (() => { const a = K.calcular({ atividade: 'comercio', regime: 'Real', F: 200000, C: 100000, a: 0.18, margem: 0.1 }).ref.p.preco_var, b = K.calcular({ atividade: 'servicos', regime: 'Real', F: 200000, C: 100000, iss: 0.05, margem: 0.1 }).ref.p.preco_var, m = c.p.preco_var; return m >= Math.min(a, b) - 1e-9 && m <= Math.max(a, b) + 1e-9; })());
+})();
+// 6. Simples: anexos, Fator R, teto de ISS, sublimite
+(function () {
+  const g = 'Simples anexos e Fator R';
+  const v = K.calcular({ atividade: 'servicos', regime: 'Simples', F: 60000, C: 8000, folha12: 100000, b2b: 1, margem: 0.15 }).ref;
+  eq(g, 'Fator R 13,9% -> Anexo V, 3ª faixa', v.s.alef, (720000 * 0.195 - 9900) / 720000, 1e-12); yes(g, 'anexo V', v.s.anexo === 'V');
+  const iii = K.calcular({ atividade: 'servicos', regime: 'Simples', F: 60000, C: 8000, folha12: 201600, b2b: 1, margem: 0.15 }).ref;
+  yes(g, 'Fator R exatamente 28% -> Anexo III', iii.s.anexo === 'III'); eq(g, 'alíquota efetiva Anexo III 3ª faixa', iii.s.alef, (720000 * 0.135 - 17640) / 720000, 1e-12);
+  eq(g, 'crédito ao cliente no Simples (CBS 16,41% + IBS 0,19% do DAS)', iii.s.credito_cliente_27_mes, 60000 * iii.s.alef * 0.166, 1e-6);
+  const cap = K.calcular({ atividade: 'servicos', regime: 'Simples', F: 250000, C: 30000, enq: 'III', b2b: 1, margem: 0.1 }).ref, al = cap.s.alef;
+  yes(g, 'Anexo III 5ª faixa acima de 14,92537%', al > 0.1492537);
+  eq(g, 'teto de ISS de 5%: consumo do DAS hoje', cap.s.cons_atual, 250000 * ((al - 0.05) * 0.2346 + 0.05), 1e-6);
+  eq(g, 'teto de ISS de 5%: consumo do DAS 2027', cap.s.cons_2027, 250000 * ((al - 0.05) * (0.2320 + 0.0026) + 0.05), 1e-6);
+  const iv = K.calcular({ atividade: 'servicos', regime: 'Simples', F: 50000, C: 5000, enq: 'IV', b2b: 0, margem: 0.1 }).ref; yes(g, 'Anexo IV disponível', iv.s.anexo === 'IV');
+  eq(g, 'Anexo IV 3ª faixa', iv.s.alef, (600000 * 0.102 - 12420) / 600000, 1e-12);
+  const ind = K.calcular({ atividade: 'industria', regime: 'Simples', F: 120000, C: 60000, b2b: 1, margem: 0.1 }).ref; yes(g, 'indústria -> Anexo II', ind.s.anexo === 'II');
+  eq(g, 'Anexo II: IPI de 7,5% segue no DAS em 2027', ind.s.cons_2027, ind.s.cons_atual, 1e-6);
+  let e = null; try { K.calcular({ atividade: 'comercio', regime: 'Simples', F: 320000, C: 100000, margem: 0.1 }); } catch (x) { e = x; } yes(g, 'acima de R$ 3,6 milhões: erro SIMPLES_FAIXA6', e && e.code === 'SIMPLES_FAIXA6');
+  const rb = K.calcular({ atividade: 'comercio', regime: 'Simples', F: 30000, C: 10000, rbt12: 1000000, margem: 0.1 }).ref; yes(g, 'RBT12 informado define a faixa', rb.s.faixa === 4);
+  const mi = K.calcular({ atividade: 'mista', regime: 'Simples', F: 80000, C: 40000, pServ: 0.4, pServC: 0.2, folha12: 300000, margem: 0.1, b2b: 0.5 }).ref;
+  yes(g, 'mista: Anexo I + Anexo III', mi.s.partes.length === 2 && mi.s.partes[0].anexo === 'I' && mi.s.partes[1].anexo === 'III');
+  eq(g, 'mista: DAS = soma das partes', mi.s.das, 80000 * (0.6 * mi.s.partes[0].alef + 0.4 * mi.s.partes[1].alef), 1e-6);
+  const hr = K.calcular({ atividade: 'servicos', regime: 'Simples', F: 60000, C: 8000, folha12: 100000, b2b: 1, margem: 0.15, trat: 'r60' }).ref;
+  eq(g, 'por fora com redução de 60%: débito', hr.s.h_deb, 0.105 * 0.4 * hr.s.h_base_v, 1e-6);
+})();
+// 7. Bordas
+(function () {
+  const g = 'bordas';
+  const z = K.calcular({ atividade: 'servicos', regime: 'Presumido', F: 50000, C: 0, iss: 0.02, margem: 0.2 }).ref; yes(g, 'compras zero', fin(z.p.G) && z.o0.cbs27_cr === 0);
+  const sc = K.calcular({ atividade: 'servicos', regime: 'Real', F: 50000, C: 70000, iss: 0.05, margem: 0.05 }).ref; yes(g, 'saldo credor de IBS/CBS sinalizado, recolhimento zero', sc.saldoCredor === true && sc.p.ibscbs_liq === 0); eq(g, 'saldo credor: neutro preserva', sc.pr.NEU.dR, 0, 1e-6);
+  const neg = K.calcular({ atividade: 'industria', regime: 'Real', F: 300000, C: 250000, a: 0.18, ipi: 0.05, margem: -0.05 }).ref; eq(g, 'margem negativa: neutro preserva', neg.pr.NEU.dR, 0, 1e-6);
+  const st = K.calcular({ atividade: 'comercio', regime: 'Presumido', F: 100000, C: 60000, a: 0.18, st: 1, margem: 0.08 }).ref; eq(g, 'ICMS-ST 100%: ICMS próprio zero', st.hoje.ICMS, 0);
+  const sem = K.calcular({ atividade: 'comercio', regime: 'Presumido', F: 100000, C: 60000, a: 0.18 }).ref; yes(g, 'sem margem informada calcula', fin(sem.pr.B1.dR));
+  const iss2 = K.calcular({ atividade: 'servicos', regime: 'Presumido', F: 100000, C: 15000, iss: 0.02, margem: 0.15 }).ref, iss5 = K.calcular({ atividade: 'servicos', regime: 'Presumido', F: 100000, C: 15000, iss: 0.05, margem: 0.15 }).ref;
+  yes(g, 'ISS maior reduz a base de IBS/CBS', iss5.o0.b27_v < iss2.o0.b27_v);
+  let mono = true, prev = -Infinity; [0, 10000, 20000, 40000].forEach(C => { const x = K.calcular({ atividade: 'servicos', regime: 'Presumido', F: 100000, C, iss: 0.05, margem: 0.15 }).ref.o0.cbs27_cr; if (x < prev) mono = false; prev = x; }); yes(g, 'crédito cresce com as compras', mono);
+  const f = K.calcular({ atividade: 'comercio', regime: 'Presumido', F: 100000, C: 60000, a: 0.18, margem: 0.08 }).ref; eq(g, 'comércio v1 C2: preço neutro', f.p.G, 104645.74, 0.01);
+})();
+// 8. Fuzz: 3.000 combinações sem NaN, neutro preservando o resultado
+(function () {
+  const g = 'fuzz'; let seed = 5; const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296, pk = a => a[Math.floor(rnd() * a.length)];
+  let bad = 0, neu = 0, exc = 0;
+  for (let n = 0; n < 3000; n++) {
+    const rg = pk(REG), at = pk(ATIV), F = rg === 'Simples' ? 5000 + rnd() * 290000 : 10000 + rnd() * 3e6;
+    const inp = { atividade: at, regime: rg, F, C: F * rnd() * 1.2, a: pk([0.07, 0.12, 0.18, 0.2]), ae: pk([null, 0.04, 0.12]), iss: pk([0.02, 0.03, 0.05]), ipi: pk([0, 0.05, 0.15]), ipiC: pk([null, 0, 0.1]), zfm: rnd() < 0.1,
+      pServ: rnd(), pServC: rnd(), folha12: pk([null, 0, F * 3, F * 6]), enq: pk(['FR', 'III', 'IV']), margem: pk([null, 0, 0.05, 0.2, -0.03]), b2b: pk([0, 0.5, 1]), PMR: pk([0, 30, 90]), PMP: pk([0, 30, 60]),
+      trat: pk(['padrao', 'r30', 'r60', 'zero']), pTrat: pk([null, 0.5]), st: pk([0, 0.5]), m: pk([0, 0.3]), s: pk([0, 0.25]), D: pk([0, F * 0.02]), premissa: pk(['base', 'nota']) };
+    try {
+      const c = K.calcular(inp).ref;
+      const vals = c.kind === 'regular' ? [c.p.G, c.T_27, c.dNcg, c.pr.B1.dR] : [c.hib.NEU.G, c.s.das, c.hib.B1.dR];
+      if (!vals.every(fin)) bad++;
+      const d = c.kind === 'regular' ? c.pr[c.prim].dR : c.hib[c.prim].dR; if (Math.abs(d) > 1e-5 * Math.max(1, F)) { neu++; if (neu <= 4) console.log('NEU', c.kind, c.prim, d, JSON.stringify(inp)); }
+    } catch (e) { exc++; }
+  }
+  yes(g, '3.000 combinações sem valores não finitos (' + bad + ')', bad === 0); yes(g, 'neutro preserva o resultado em todas (' + neu + ')', neu === 0); yes(g, 'sem exceções (' + exc + ')', exc === 0);
+})();
+// 9. Operação mista: os dois percentuais são obrigatórios e independentes
+(function () {
+  const g = 'mista percentuais obrigatorios';
+  function bloqueia(inp) { try { K.calcular(inp); return null; } catch (e) { return e; } }
+  const base = { atividade: 'mista', regime: 'Real', F: 200000, C: 100000, iss: 0.05, a: 0.18, margem: 0.1 };
+  const semReceita = bloqueia(Object.assign({}, base, { pServC: 0.3 }));
+  const semCompras = bloqueia(Object.assign({}, base, { pServ: 0.4 }));
+  const semAmbos = bloqueia({ atividade: 'mista', regime: 'Presumido', F: 100000, C: 50000, margem: 0.1 });
+  yes(g, 'sem parcela da receita: não calcula', semReceita && semReceita.code === 'MISTA_SPLIT');
+  yes(g, 'sem parcela das compras: não calcula', semCompras && semCompras.code === 'MISTA_SPLIT');
+  yes(g, 'vazio não vira 50% nem copia a receita', semAmbos && semAmbos.code === 'MISTA_SPLIT');
+  const c = K.calcular(Object.assign({}, base, { pServ: 0.4, pServC: 0.7 })).ref;
+  eq(g, 'receita: ICMS só sobre mercadorias (60%)', c.o0.icms_deb, 0.18 * 120000);
+  eq(g, 'compras: ICMS só sobre mercadorias (30%)', c.o0.icms_cred, 0.18 * 30000);
+  yes(g, 'a divisão das compras não copia a da receita', Math.abs(c.i.g - 0.6) < 1e-12 && Math.abs(c.i.cg - 0.3) < 1e-12 && c.i.cg !== c.i.g);
+  eq(g, 'neutro preserva com divisões diferentes', c.pr.NEU.dR, 0, 1e-6);
+  eq(g, 'zero é percentual válido', K.calcular(Object.assign({}, base, { pServ: 0, pServC: 1 })).ref.o0.iss, 0);
+})();
+const out = { total: ok + fail, ok, fail, grupos };
+fs.writeFileSync(__dirname + '/resultado_testes_v2.json', JSON.stringify(out, null, 1));
+console.log(JSON.stringify(out));
+if (fail) process.exit(1);

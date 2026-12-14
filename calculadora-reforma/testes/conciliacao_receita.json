@@ -1,0 +1,293 @@
+{
+ "data": "2026-12-14T01:51:29.832Z",
+ "api": "https://piloto-cbs.tributos.gov.br/servico/calculadora-consumo/api/calculadora/regime-geral",
+ "ok": 12,
+ "fail": 0,
+ "casos": [
+  {
+   "caso": "Serviços, Presumido: venda (consultoria financeira, NBS 1.1401.12.00)",
+   "http": 200,
+   "motor": {
+    "vBC": 95000,
+    "vCBS": 9880,
+    "vIBSUF": 47.5,
+    "vIBSMun": 47.5
+   },
+   "receita": {
+    "vBC": 95000,
+    "vCBS": 9880,
+    "vIBSUF": 47.5,
+    "vIBSMun": 47.5,
+    "pCBS": "10.40",
+    "pRed": {}
+   },
+   "diferenca": {
+    "vBC": 0,
+    "vCBS": 0,
+    "vIBSUF": 0,
+    "vIBSMun": 0
+   },
+   "conciliado": true,
+   "erroApi": null
+  },
+  {
+   "caso": "Serviços, Presumido: compra de serviço (consultoria empresarial, NBS 1.1401.19.00)",
+   "http": 200,
+   "motor": {
+    "vBC": 14250,
+    "vCBS": 1482,
+    "vIBSUF": 7.13,
+    "vIBSMun": 7.13
+   },
+   "receita": {
+    "vBC": 14250,
+    "vCBS": 1482,
+    "vIBSUF": 7.12,
+    "vIBSMun": 7.12,
+    "pCBS": "10.40",
+    "pRed": {}
+   },
+   "diferenca": {
+    "vBC": 0,
+    "vCBS": 0,
+    "vIBSUF": -0.01,
+    "vIBSMun": -0.01
+   },
+   "conciliado": true,
+   "erroApi": null
+  },
+  {
+   "caso": "Serviços com redução de 30% (profissão intelectual regulamentada, cClassTrib 200052)",
+   "http": 200,
+   "motor": {
+    "vBC": 95000,
+    "vCBS": 6916,
+    "vIBSUF": 33.25,
+    "vIBSMun": 33.25
+   },
+   "receita": {
+    "vBC": 95000,
+    "vCBS": 6916,
+    "vIBSUF": 33.25,
+    "vIBSMun": 33.25,
+    "pCBS": "10.40",
+    "pRed": {
+     "pRedAliq": "30.00",
+     "pAliqEfet": "7.28"
+    }
+   },
+   "diferenca": {
+    "vBC": 0,
+    "vCBS": 0,
+    "vIBSUF": 0,
+    "vIBSMun": 0
+   },
+   "conciliado": true,
+   "erroApi": null
+  },
+  {
+   "caso": "Serviços com redução de 60% (serviços médicos, cClassTrib 200029)",
+   "http": 200,
+   "motor": {
+    "vBC": 98000,
+    "vCBS": 4076.8,
+    "vIBSUF": 19.6,
+    "vIBSMun": 19.6
+   },
+   "receita": {
+    "vBC": 98000,
+    "vCBS": 4076.8,
+    "vIBSUF": 19.6,
+    "vIBSMun": 19.6,
+    "pCBS": "10.40",
+    "pRed": {
+     "pRedAliq": "60.00",
+     "pAliqEfet": "4.16"
+    }
+   },
+   "diferenca": {
+    "vBC": 0,
+    "vCBS": 0,
+    "vIBSUF": 0,
+    "vIBSMun": 0
+   },
+   "conciliado": true,
+   "erroApi": null
+  },
+  {
+   "caso": "Indústria, Presumido: venda (NCM 8431.49.29, partes de máquinas)",
+   "http": 200,
+   "motor": {
+    "vBC": 328000,
+    "vCBS": 34112,
+    "vIBSUF": 164,
+    "vIBSMun": 164
+   },
+   "receita": {
+    "vBC": 328000,
+    "vCBS": 34112,
+    "vIBSUF": 164,
+    "vIBSMun": 164,
+    "pCBS": "10.40",
+    "pRed": {}
+   },
+   "diferenca": {
+    "vBC": 0,
+    "vCBS": 0,
+    "vIBSUF": 0,
+    "vIBSMun": 0
+   },
+   "conciliado": true,
+   "erroApi": null
+  },
+  {
+   "caso": "Indústria, Presumido: compra de insumo (NCM 7208.51.00, chapa de aço)",
+   "http": 200,
+   "motor": {
+    "vBC": 180400,
+    "vCBS": 18761.6,
+    "vIBSUF": 90.2,
+    "vIBSMun": 90.2
+   },
+   "receita": {
+    "vBC": 180400,
+    "vCBS": 18761.6,
+    "vIBSUF": 90.2,
+    "vIBSMun": 90.2,
+    "pCBS": "10.40",
+    "pRed": {}
+   },
+   "diferenca": {
+    "vBC": 0,
+    "vCBS": 0,
+    "vIBSUF": 0,
+    "vIBSMun": 0
+   },
+   "conciliado": true,
+   "erroApi": null
+  },
+  {
+   "caso": "Comércio, Presumido: venda (NCM 9403.60.00, regressão v1)",
+   "http": 200,
+   "motor": {
+    "vBC": 82000,
+    "vCBS": 8528,
+    "vIBSUF": 41,
+    "vIBSMun": 41
+   },
+   "receita": {
+    "vBC": 82000,
+    "vCBS": 8528,
+    "vIBSUF": 41,
+    "vIBSMun": 41,
+    "pCBS": "10.40",
+    "pRed": {}
+   },
+   "diferenca": {
+    "vBC": 0,
+    "vCBS": 0,
+    "vIBSUF": 0,
+    "vIBSMun": 0
+   },
+   "conciliado": true,
+   "erroApi": null
+  },
+  {
+   "caso": "Comércio, Presumido: compra (NCM 9403.60.00, regressão v1)",
+   "http": 200,
+   "motor": {
+    "vBC": 49200,
+    "vCBS": 5116.8,
+    "vIBSUF": 24.6,
+    "vIBSMun": 24.6
+   },
+   "receita": {
+    "vBC": 49200,
+    "vCBS": 5116.8,
+    "vIBSUF": 24.6,
+    "vIBSMun": 24.6,
+    "pCBS": "10.40",
+    "pRed": {}
+   },
+   "diferenca": {
+    "vBC": 0,
+    "vCBS": 0,
+    "vIBSUF": 0,
+    "vIBSMun": 0
+   },
+   "conciliado": true,
+   "erroApi": null
+  },
+  {
+   "caso": "Mista, Real: venda da parcela de serviços (40% de R$ 200 mil, ISS 5%)",
+   "http": 200,
+   "motor": {
+    "vBC": 76000,
+    "vCBS": 7904,
+    "vIBSUF": 38,
+    "vIBSMun": 38
+   },
+   "receita": {
+    "vBC": 76000,
+    "vCBS": 7904,
+    "vIBSUF": 38,
+    "vIBSMun": 38,
+    "pCBS": "10.40",
+    "pRed": {}
+   },
+   "diferenca": {
+    "vBC": 0,
+    "vCBS": 0,
+    "vIBSUF": 0,
+    "vIBSMun": 0
+   },
+   "conciliado": true,
+   "erroApi": null
+  },
+  {
+   "caso": "Base de serviço: R$ 100.000 com ISS de R$ 5.000 (endpoint de base de cálculo)",
+   "http": 200,
+   "motor": {
+    "vBC": 95000
+   },
+   "receita": {
+    "vBC": 95000
+   },
+   "diferenca": {
+    "vBC": 0
+   },
+   "conciliado": true,
+   "erroApi": null
+  },
+  {
+   "caso": "Base de compra de serviço: R$ 15.000 com ISS de R$ 750 (endpoint de base de cálculo)",
+   "http": 200,
+   "motor": {
+    "vBC": 14250
+   },
+   "receita": {
+    "vBC": 14250
+   },
+   "diferenca": {
+    "vBC": 0
+   },
+   "conciliado": true,
+   "erroApi": null
+  },
+  {
+   "caso": "Base de serviço médico: R$ 100.000 com ISS de R$ 2.000 (endpoint de base de cálculo)",
+   "http": 200,
+   "motor": {
+    "vBC": 98000
+   },
+   "receita": {
+    "vBC": 98000
+   },
+   "diferenca": {
+    "vBC": 0
+   },
+   "conciliado": true,
+   "erroApi": null
+  }
+ ]
+}
