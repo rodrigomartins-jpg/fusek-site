@@ -270,6 +270,14 @@
   }
 
   function semResultado() { $('resultado').hidden = true; $('resultadoCorpo').innerHTML = ''; estado.res = null; }
+  function esconderAviso() { var aviso = $('dadosAlterados'); if (aviso) aviso.hidden = true; }
+  function marcarDesatualizado() {
+    var aviso = $('dadosAlterados');
+    if (!aviso || ($('resultado').hidden && aviso.hidden)) return;
+    semResultado();
+    aviso.hidden = false;
+    aviso.textContent = 'Dados alterados. Calcule novamente.';
+  }
   function marcarFaltas(faltas) {
     var c = contexto(), abriu = false;
     (faltas || []).forEach(function (f) {
@@ -286,6 +294,7 @@
     if (ev) ev.preventDefault();
     limparInline();
     var r = lerEntrada(), er = $('erros');
+    esconderAviso();
     if (r.erros.length) {
       er.innerHTML = '<ul>' + r.erros.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
       er.hidden = false;
@@ -309,8 +318,10 @@
   ['atividade', 'regime', 'trat', 'enq'].forEach(function (id) { $(id).addEventListener('change', aplicarVisibilidade); });
   $('referencia').addEventListener('change', atualizarCatalogo);
   ['pServ', 'pServC', 'faturamento'].forEach(function (id) { var el = $(id); if (el) el.addEventListener('input', atualizarCatalogo); });
+  $('form').addEventListener('input', marcarDesatualizado);
+  $('form').addEventListener('change', marcarDesatualizado);
   $('form').addEventListener('submit', calcular);
-  $('form').addEventListener('reset', function () { setTimeout(function () { aplicarVisibilidade(); limparInline(); $('resultado').hidden = true; $('resultadoCorpo').innerHTML = ''; $('erros').hidden = true; estado.k = null; estado.res = null; }, 0); });
+  $('form').addEventListener('reset', function () { setTimeout(function () { aplicarVisibilidade(); limparInline(); esconderAviso(); $('resultado').hidden = true; $('resultadoCorpo').innerHTML = ''; $('erros').hidden = true; estado.k = null; estado.res = null; }, 0); });
   aplicarVisibilidade();
   window.FusekUI = { calcular: calcular, aplicarVisibilidade: aplicarVisibilidade };
 })();

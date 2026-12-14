@@ -92,6 +92,68 @@ with sync_playwright() as p:
             linha = pg.inner_text('.usados') if pg.locator('.usados').count() else ''
             out.append({'cenario':'comercio-'+nome,'viewport':vp,'resultado_visivel':pg.is_visible('#resultado'),'linha':linha[:180],'arquivo':fn,'numeros':(pg.inner_text('#resultadoCorpo') if pg.locator('#resultadoCorpo').count() else '')[:80]})
             ctx.close()
+    MSG = 'Dados alterados. Calcule novamente.'
+    CAIXA = 'Informe os prazos para estimar o efeito no caixa'
+    def base_comercio(pg, prazo):
+        pg.goto(URL)
+        pg.click('details.mais > summary')
+        pg.select_option('#atividade', 'comercio')
+        pg.select_option('#regime', 'Presumido')
+        pg.fill('#faturamento', '100.000')
+        pg.fill('#compras', '60.000')
+        pg.fill('#icmsInterno', '18')
+        pg.fill('#icmsCompras', '18')
+        pg.fill('#st', '0')
+        pg.fill('#mono', '0')
+        pg.select_option('#forn', '0')
+        pg.fill('#despesas', '0')
+        pg.fill('#margem', '8')
+        if prazo:
+            pg.fill('#pmr', '30')
+            pg.fill('#pmp', '30')
+        pg.click('button[type=submit]')
+        pg.wait_for_timeout(350)
+    def ler_stale(pg):
+        visivel = pg.is_visible('#dadosAlterados')
+        msg = pg.inner_text('#dadosAlterados') if visivel else ''
+        return {'resultado_oculto': not pg.is_visible('#resultado'), 'mensagem': msg, 'ok': (not pg.is_visible('#resultado')) and msg == MSG and pg.locator('#resultado .big').count() == 0}
+    stale = []
+    for vp, (w, h) in (('desktop', (1440, 900)), ('mobile', (390, 844))):
+        ctx = br.new_context(viewport={'width': w, 'height': h}, device_scale_factor=1, is_mobile=(vp == 'mobile'), has_touch=(vp == 'mobile'))
+        pg = ctx.new_page()
+        base_comercio(pg, True)
+        preco = pg.locator('.kpi .big').nth(0).inner_text()
+        tributos = pg.locator('#resultadoCorpo table').inner_text()
+        pg.select_option('#atividade', 'mista')
+        pg.wait_for_timeout(150)
+        a = ler_stale(pg)
+        pg.screenshot(path=str(SHOT / ('stale-segmento-%s.png' % vp)), full_page=True)
+        stale.append({'caso': 'a-segmento', 'viewport': vp, **a})
+        base_comercio(pg, False)
+        pg.check('#referencia')
+        pg.click('button[type=submit]')
+        pg.wait_for_timeout(350)
+        pg.uncheck('#referencia')
+        pg.wait_for_timeout(150)
+        b = ler_stale(pg)
+        pg.screenshot(path=str(SHOT / ('stale-referencia-%s.png' % vp)), full_page=True)
+        stale.append({'caso': 'b-referencia', 'viewport': vp, **b})
+        base_comercio(pg, True)
+        pg.fill('#pmr', '')
+        pg.wait_for_timeout(150)
+        c = ler_stale(pg)
+        pg.screenshot(path=str(SHOT / ('stale-prazo-%s.png' % vp)), full_page=True)
+        rec = {}
+        if vp == 'desktop':
+            pg.click('button[type=submit]')
+            pg.wait_for_timeout(350)
+            preco2 = pg.locator('.kpi .big').nth(0).inner_text()
+            trib2 = pg.locator('#resultadoCorpo table').inner_text()
+            caixa = pg.locator('.kpi .big').nth(2).inner_text()
+            rec = {'preco_igual': preco2 == preco, 'tributos_iguais': trib2 == tributos, 'caixa': caixa, 'caixa_sem_numero': caixa == CAIXA and 'R$' not in caixa, 'preco': preco, 'preco2': preco2}
+        stale.append({'caso': 'c-prazo', 'viewport': vp, **c, 'recalculo': rec})
+        ctx.close()
+    garant['stale'] = stale
     br.close()
 json.dump({'cenarios':out,'garantias':garant}, open(B+'testes/resultado_visual.json','w'), ensure_ascii=False, indent=1)
 print(json.dumps(garant, ensure_ascii=False))

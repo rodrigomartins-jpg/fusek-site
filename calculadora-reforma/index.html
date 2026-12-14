@@ -53,6 +53,7 @@ details.mais .grid{margin-top:14px}
 .btn-sec:hover{background:var(--g05)}
 #erros{border:1px solid var(--verm);background:#fbeeeb;color:#7a281c;border-radius:10px;padding:10px 16px;margin-top:16px;font-size:14px}#erros ul{margin:0;padding-left:18px}
 #resultado{margin-top:34px}
+.stale{margin-top:22px;font-size:15px;font-weight:600;color:var(--grafite)}
 .res-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:3px solid var(--amarelo);padding-bottom:10px;margin-bottom:14px}
 .res-h h2{font-size:22px;margin:0}.res-h small{color:var(--g60)}
 .fixo{background:var(--g05);border-left:3px solid var(--ocre);padding:10px 14px;font-size:13px;color:var(--g80);margin:0 0 18px;border-radius:0 8px 8px 0}
@@ -223,6 +224,7 @@ table.tab-c{min-width:0}
 <div id="erros" role="alert" hidden></div>
 <div class="acoes"><button type="submit" class="btn btn-pri">Calcular</button><button type="reset" id="limpar" class="btn btn-sec">Limpar</button></div>
 </form>
+<p id="dadosAlterados" class="stale" role="status" hidden>Dados alterados. Calcule novamente.</p>
 
 <section id="resultado" hidden aria-live="polite">
 <div class="res-h"><h2>Resultado estimado para 2027</h2><small>Valores mensais &middot; Regras conferidas em 14/12/2026</small></div>
@@ -1146,6 +1148,14 @@ var FusekCalc = (function () {
   }
 
   function semResultado() { $('resultado').hidden = true; $('resultadoCorpo').innerHTML = ''; estado.res = null; }
+  function esconderAviso() { var aviso = $('dadosAlterados'); if (aviso) aviso.hidden = true; }
+  function marcarDesatualizado() {
+    var aviso = $('dadosAlterados');
+    if (!aviso || ($('resultado').hidden && aviso.hidden)) return;
+    semResultado();
+    aviso.hidden = false;
+    aviso.textContent = 'Dados alterados. Calcule novamente.';
+  }
   function marcarFaltas(faltas) {
     var c = contexto(), abriu = false;
     (faltas || []).forEach(function (f) {
@@ -1162,6 +1172,7 @@ var FusekCalc = (function () {
     if (ev) ev.preventDefault();
     limparInline();
     var r = lerEntrada(), er = $('erros');
+    esconderAviso();
     if (r.erros.length) {
       er.innerHTML = '<ul>' + r.erros.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
       er.hidden = false;
@@ -1185,8 +1196,10 @@ var FusekCalc = (function () {
   ['atividade', 'regime', 'trat', 'enq'].forEach(function (id) { $(id).addEventListener('change', aplicarVisibilidade); });
   $('referencia').addEventListener('change', atualizarCatalogo);
   ['pServ', 'pServC', 'faturamento'].forEach(function (id) { var el = $(id); if (el) el.addEventListener('input', atualizarCatalogo); });
+  $('form').addEventListener('input', marcarDesatualizado);
+  $('form').addEventListener('change', marcarDesatualizado);
   $('form').addEventListener('submit', calcular);
-  $('form').addEventListener('reset', function () { setTimeout(function () { aplicarVisibilidade(); limparInline(); $('resultado').hidden = true; $('resultadoCorpo').innerHTML = ''; $('erros').hidden = true; estado.k = null; estado.res = null; }, 0); });
+  $('form').addEventListener('reset', function () { setTimeout(function () { aplicarVisibilidade(); limparInline(); esconderAviso(); $('resultado').hidden = true; $('resultadoCorpo').innerHTML = ''; $('erros').hidden = true; estado.k = null; estado.res = null; }, 0); });
   aplicarVisibilidade();
   window.FusekUI = { calcular: calcular, aplicarVisibilidade: aplicarVisibilidade };
 })();

@@ -57,6 +57,11 @@ test('campo em branco não recebe padrão; a referência é uma escolha explíci
   assert.doesNotMatch(html, /<option value="50" selected>/);
 });
 
+test('dado alterado esconde o resultado até um novo cálculo', () => {
+  assert.match(html, /Dados alterados\. Calcule novamente\./);
+  assert.match(html, /marcarDesatualizado/);
+});
+
 test('nota única no resultado e escopo da comparação com a Receita', () => {
   assert.match(html, /Estimativa pela LC 214\/2025 e pela Resolução do Senado nº 61\/2026/);
   assert.match(html, /conferiu o IBS e a CBS de cada operação e as bases de cálculo/);
