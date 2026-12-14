@@ -274,8 +274,13 @@ function catalogKnowledge(metric) {
   return KNOWLEDGE.indicadores.find(entry => names.includes(normalize(entry.rotulo)));
 }
 
-function metricAliases(metric) {
-  return [...new Set([metric.rotulo, ...(metric.aliases || []), ...(catalogKnowledge(metric)?.sinonimos || [])]
+function revenueAliases(metric, catalog) {
+  return revenueCatalogMetric(catalog) === metric
+    ? ['faturamento', 'receita', 'vendas', 'receita liquida', 'receita bruta', 'faturamento bruto', 'faturamento liquido'] : [];
+}
+
+function metricAliases(metric, catalog = []) {
+  return [...new Set([metric.rotulo, ...(metric.aliases || []), ...(catalogKnowledge(metric)?.sinonimos || []), ...revenueAliases(metric, catalog)]
     .map(normalize).filter(Boolean))];
 }
 
@@ -292,7 +297,7 @@ function knowledgePlan(question, catalog, plan, options = {}) {
   const text = normalize(question);
   if (/\b(futuro|previsao|projec\w*|proxim\w*|orcad\w*|meta|estim\w*|semana\w*|trimestre\w*|acumul\w*|ano\w*)\b/.test(text)) return plan;
 
-  const named = catalog.filter(metric => metricAliases(metric).some(alias => ` ${text} `.includes(` ${alias} `)));
+  const named = catalog.filter(metric => metricAliases(metric, catalog).some(alias => ` ${text} `.includes(` ${alias} `)));
   const asksCause = /\b(por que|porque|causa|fator|explica|explicou)\b/.test(text);
   if (options.pair) {
     if (named.length !== 1) return plan;
@@ -319,13 +324,13 @@ function knowledgePlan(question, catalog, plan, options = {}) {
   }
 
   if (comparison) {
-    const remaining = metricAliases(metric).sort((a, b) => b.length - a.length).reduce(
+    const remaining = metricAliases(metric, catalog).sort((a, b) => b.length - a.length).reduce(
       (query, alias) => query.replaceAll(` ${alias} `, ' '), ` ${text} `
     );
     if (Object.entries(TOPICS).some(([topic, config]) => topic !== metric.tema && config.terms.test(remaining))) return plan;
     return { direct: true, metrics: [metric], gaps: [], entry, comparison, asksCause };
   }
-  const metricOnly = metricAliases(metric).some(alias => {
+  const metricOnly = metricAliases(metric, catalog).some(alias => {
     const subject = text.replace(/^(?:qual foi o valor de|qual (?:foi|e)|quanto (?:foi|e)|me mostre) (?:o |a |da |do )?/, '')
       .replace(/ (?:no|do|deste|nesse) periodo(?: selecionado)?$/, '');
     return alias === text || alias === subject;
@@ -529,6 +534,13 @@ function fill(template, values) {
   return template.replace(/\{([a-z_]+)\}/g, (_, key) => values[key]);
 }
 
+function genericComment(metric, direction) {
+  const name = metric.rotulo.toLocaleLowerCase('pt-BR');
+  if (direction === 'alta') return `A alta de ${name} deve ser lida junto com os demais indicadores do fechamento para confirmar se veio de volume, preço ou prazo.`;
+  if (direction === 'queda') return `A queda de ${name} deve ser lida junto com os demais indicadores do fechamento para confirmar se veio de volume, preço ou prazo.`;
+  return `A leitura de ${name} ganha contexto quando comparada aos demais indicadores do fechamento.`;
+}
+
 function withKnowledge(answer, plan, series, historicalRows, diagnostics = null) {
   const current = answer.evidencias[0];
   if (!plan.entry || !current) return answer;
@@ -539,10 +551,13 @@ function withKnowledge(answer, plan, series, historicalRows, diagnostics = null)
   const isolated = fill(plan.entry.leitura.valor_isolado, {
     periodo: answer.periodo.rotulo, valor: metricValue(currentNumber, metric), nome: withArticle(plan.entry.rotulo)
   });
-  if (!plan.comparison) return { ...answer, resposta: isolated };
+  const comparisonSize = plan.comparison || 2;
+  if (!plan.comparison && series.length < 2) {
+    return { ...answer, resposta: `${isolated} Não há fechamento anterior liberado para comparar a tendência. ${genericComment(metric, null)}`.replace(/\s{2,}/g, ' ').trim() };
+  }
 
   const pair = plan.comparison === 'pair';
-  const expected = pair ? 2 : plan.comparison;
+  const expected = pair ? 2 : comparisonSize;
   const prior = series.slice(0, -1).map(period => {
     const rows = historicalRows.filter(row => row.period_id === period.id && row.indicador === metric.indicador);
     return rows.length === 1 && typeof rows[0].valor_texto === 'string' && DECIMAL.test(rows[0].valor_texto)
@@ -586,14 +601,14 @@ function withKnowledge(answer, plan, series, historicalRows, diagnostics = null)
   const comentario = zeroBase
     ? [fill(models.base_zerada, { periodo_inicial: prior[0].period.rotulo }), percentAllowed ? models.base_zerada_percentual : '']
       .filter(Boolean).join(' ')
-    : flagged ? '' : plan.entry.implicacoes[direction];
+    : flagged ? '' : (plan.entry.implicacoes[direction] || genericComment(metric, direction));
   const resposta = fill(models.comparacao, {
     periodo: answer.periodo.rotulo,
     nome: withArticle(plan.entry.rotulo),
     valor: metricValue(currentNumber, metric),
     valor_inicial: metricValue(previous, metric),
     periodo_inicial: prior[0].period.rotulo,
-    janela: !pair && plan.comparison > 2 ? fill(models.janela[plan.comparison], { trajetoria: trajectory }) : '',
+    janela: !pair && comparisonSize > 2 ? fill(models.janela[comparisonSize], { trajetoria: trajectory }) : '',
     variacao,
     frase_fator: models.fator_indisponivel,
     comentario
@@ -646,6 +661,16 @@ function formatGap(gap) {
   return `• ${gap.dado}: ${gap.impacto.charAt(0).toLocaleLowerCase('pt-BR')}${gap.impacto.slice(1)}`;
 }
 
+function plainGap(gap) {
+  if (gap.codigo === 'INDICADOR_DUPLICADO') return `Há mais de um valor para ${gap.dado} neste fechamento, por isso o indicador não foi apresentado.`;
+  if (gap.codigo === 'INDICADOR_INDISPONIVEL') return `${gap.dado} não está disponível nos dados enviados deste fechamento.`;
+  if (gap.codigo === 'PERGUNTA_SEM_CORRESPONDENCIA') return 'A pergunta não indicou um indicador disponível para consulta.';
+  if (/^DETALHE_/.test(gap.codigo)) return `Os dados enviados não trazem este detalhamento: ${gap.dado.charAt(0).toLocaleLowerCase('pt-BR')}${gap.dado.slice(1)}`;
+  if (gap.codigo === 'PROJECAO_NAO_VERIFICADA') return 'Os indicadores do fechamento não sustentam uma projeção para períodos futuros.';
+  if (gap.codigo === 'COMPARATIVO_NAO_VERIFICADO') return 'Os valores deste fechamento, isoladamente, não estabelecem uma variação entre períodos.';
+  return `${gap.dado}${/[.!?]$/.test(gap.dado) ? '' : '.'}`;
+}
+
 function assess(plan, rows, period) {
   const evidencias = [];
   const lacunas = [...plan.gaps];
@@ -693,10 +718,7 @@ function assess(plan, rows, period) {
   const status = evidencias.length ? (plan.direct && !lacunas.length ? 'suficiente' : 'parcial') : 'insuficiente';
   const perguntaComplementar = !plan.metrics.length
     ? 'Qual indicador você quer consultar no período selecionado?' : null;
-  const details = lacunas.length
-    ? [status === 'parcial' ? 'Para concluir, é preciso verificar:' : 'Ainda falta base para responder:',
-      ...lacunas.map(formatGap)]
-    : [];
+  const details = lacunas.length ? lacunas.map(plainGap) : [];
   return {
     status,
     resposta: [...(facts.length ? [`${period.rotulo} · ${facts.join(' ')}`] : []),
@@ -967,6 +989,73 @@ function revenueMetric(catalog) {
     .some(alias => /^(receita|faturamento)\b/.test(alias)));
 }
 
+const REVENUE_TERMS = /\b(faturamento|faturamos|faturou|receita|vendas|vendemos|vendeu|vendi)\b/;
+const REVENUE_MODIFIER = /^(liquida|bruta|operacional)$/;
+
+// Pergunta que pede faturamento, receita ou vendas, sem citar margem, lucro ou outro indicador.
+function asksRevenue(text) {
+  if (!REVENUE_TERMS.test(text)) return false;
+  if (/\b(margem|margens|lucro|lucratividade|custo|custos|cmv|ebitda|ciclo|ncg|necessidade de capital de giro)\b/.test(text)) return false;
+  return true;
+}
+
+function revenueCatalogMetric(catalog) {
+  const isRevenueName = name => {
+    const words = normalize(name).split(' ').filter(Boolean);
+    if (!words.length || !/^(faturamento|receita|vendas)$/.test(words[0])) return false;
+    return words.slice(1).every(word => REVENUE_MODIFIER.test(word) || ['de', 'do', 'da', 'total', 'brl', 'mensal'].includes(word));
+  };
+  return catalog.find(metric => [metric.indicador, metric.rotulo, ...(metric.aliases || [])].some(isRevenueName)) || null;
+}
+
+function revenuePlan(text, metric, options = {}) {
+  const base = { direct: true, metrics: [metric], gaps: [], entry: catalogKnowledge(metric) ?? genericEntry(metric),
+    asksCause: /\b(por que|porque|causa|fator|explica|explicou)\b/.test(text) };
+  if (options.pair) return { ...base, comparison: 'pair', frame: options.pairKind ?? 'par' };
+  const horizon = Number([...text.matchAll(/\b(\d+|tres|seis|doze) meses\b/g)].map(([, v]) => ({ tres: 3, seis: 6, doze: 12 }[v] ?? Number(v)))[0] ?? 0);
+  return { ...base, comparison: [3, 6, 12].includes(horizon) ? horizon : 2 };
+}
+
+// Indicadores citados pelo nome que podem não existir no catálogo do cliente: nunca substituir por outro número.
+const ABSENT_INDICATORS = [
+  [/\bebitda\b/, 'O EBITDA'],
+  [/\b(lucro|lucros|prejuizo|resultado liquido)\b/, 'O lucro'],
+  [/\b(custos?|cmv)\b/, 'O custo'],
+  [/\bdespesas?\b/, 'A despesa'],
+  [/\b(dividas?|endividamento|emprestimos?)\b/, 'A dívida'],
+  [/\b(orcamento|orcado)\b/, 'O orçamento']
+];
+
+function absentIndicator(text) {
+  if (/\bmarg(?:em|ens)\b/.test(text)) return null;
+  // Só quando a pergunta pede o valor desse indicador e não cita caixa, projeção ou comparação.
+  if (!/^(?:e )?(?:qual|quanto|quais|quanto foi|me mostre|mostre)\b/.test(text)) return null;
+  if (/\b(caixa|liquidez|projec\w*|proxim\w*|semanas?|por que|porque)\b/.test(text)) return null;
+  const hit = ABSENT_INDICATORS.find(([pattern]) => pattern.test(text));
+  return hit ? hit[1] : null;
+}
+
+function indicatorMissingAnswer(term, catalog, period) {
+  const plural = term.startsWith('As ') || term.startsWith('Os ');
+  const available = listLabels(catalog.map(metric => metric.rotulo));
+  return abstention('INDICADOR_INDISPONIVEL',
+    `${term} de ${period.rotulo} não ${plural ? 'estão disponíveis' : 'está disponível'} nos dados enviados. Nenhum outro indicador substitui esse número. ` +
+    `Para incluir essa leitura, envie a DRE ou o balancete do fechamento com esse indicador, no período e nos meses anteriores. ` +
+    `Indicadores disponíveis neste fechamento: ${available}.`,
+    period, `${term} de ${period.rotulo}.`);
+}
+
+function revenueMissingAnswer(text, catalog, period) {
+  const [term, verb, avail] = /\b(faturamento|faturamos|faturou)\b/.test(text) ? ['O faturamento', 'está', 'disponível']
+    : /\breceita\b/.test(text) ? ['A receita', 'está', 'disponível'] : ['As vendas', 'estão', 'disponíveis'];
+  const available = listLabels(catalog.map(metric => metric.rotulo));
+  return abstention('INDICADOR_INDISPONIVEL',
+    `${term} de ${period.rotulo} não ${verb} ${avail} nos dados enviados. Nenhum outro indicador substitui esse número. ` +
+    `Para incluir essa leitura, envie a DRE ou o balancete do fechamento com a receita bruta e a receita líquida do período e dos meses anteriores. ` +
+    `Indicadores disponíveis neste fechamento: ${available}.`,
+    period, `Faturamento, receita ou vendas de ${period.rotulo}.`);
+}
+
 function guidance(catalog, period) {
   const names = catalog.slice(0, 3).map(metric => withArticle(metric.rotulo));
   const pick = index => names[index % names.length];
@@ -1207,8 +1296,17 @@ exports.handler = async event => {
     }
     const withNotes = answer => (notes.length ? { ...answer, resposta: `${notes.join(' ')}\n${answer.resposta}` } : answer);
     const indicatorFilter = metrics => `in.(${metrics.map(metric => JSON.stringify(metric.indicador)).join(',')})`;
-    const namedMetrics = catalog.filter(metric => metricAliases(metric).some(alias => ` ${text} `.includes(` ${alias} `)));
+    const namedMetrics = catalog.filter(metric => metricAliases(metric, catalog).some(alias => ` ${text} `.includes(` ${alias} `)));
     const mentionsTopic = Object.values(TOPICS).some(topic => topic.terms.test(text));
+
+    if (asksRevenue(text)) {
+      const revenue = revenueCatalogMetric(catalog);
+      if (!revenue) return respond(withNotes(revenueMissingAnswer(text, catalog, consulted)));
+      if (!namedMetrics.some(metric => metric === revenue)) namedMetrics.push(revenue);
+    } else if (!namedMetrics.length) {
+      const absent = absentIndicator(text);
+      if (absent) return respond(withNotes(indicatorMissingAnswer(absent, catalog, consulted)));
+    }
 
     if (OVERVIEW.test(text)) {
       const metrics = catalog.slice(0, MAX_METRICS);
@@ -1257,7 +1355,10 @@ exports.handler = async event => {
       return respond(withNotes(growthSummaryAnswer(metrics, revenue, rows, publicPeriod(base), consulted, frameKind)));
     }
 
-    const plan = knowledgePlan(text, catalog, planQuestion(text, catalog), { pair: scope.pair, pairKind: scope.pairKind, growth });
+    const revenueAsked = asksRevenue(text) ? revenueCatalogMetric(catalog) : null;
+    const plan = revenueAsked
+      ? revenuePlan(text, revenueAsked, { pair: scope.pair, pairKind: scope.pairKind, growth })
+      : knowledgePlan(text, catalog, planQuestion(text, catalog), { pair: scope.pair, pairKind: scope.pairKind, growth });
     const rows = plan.metrics.length ? await readRows(db, token, '/rest/v1/indicators', {
       select: 'indicador,valor_texto:valor::text',
       client_id: `eq.${clientId}`,
@@ -1268,8 +1369,8 @@ exports.handler = async event => {
     let answer = assess(plan, rows, consulted);
     if (plan.entry && answer.evidencias.length) {
       const pair = plan.comparison === 'pair';
-      const series = pair ? scope.pair : plan.comparison ? comparisonPeriods(client.periodos, current, plan.comparison) : [];
-      const diagnostics = !pair && plan.comparison ? seriesDiagnostics(client.periodos, current, plan.comparison) : null;
+      const series = pair ? scope.pair : comparisonPeriods(client.periodos, current, plan.comparison || 2);
+      const diagnostics = !pair ? seriesDiagnostics(client.periodos, current, plan.comparison || 2) : null;
       const history = series.length > 1 ? await readRows(db, token, '/rest/v1/indicators', {
         select: 'period_id,indicador,valor_texto:valor::text',
         client_id: `eq.${clientId}`,

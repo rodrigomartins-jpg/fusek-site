@@ -97,7 +97,7 @@ test('indicadores fora dos 4 principais exibem R$ para moeda e % para fração',
   assert.match(caixa.resposta, /Saldo de caixa: R\$ 32\.000,00\./);
   assert.doesNotMatch(caixa.resposta, /BRL/);
   const receita = await ask('Qual foi a receita líquida?');
-  assert.match(receita.resposta, /Receita líquida: R\$ 1\.234\.567,50\./);
+  assert.match(receita.resposta, /receita líquida (?:registrou|foi de) R\$ 1\.234\.567,50/);
   const margens = await ask('Devo rever preços para melhorar a margem?');
   assert.match(margens.resposta, /Margem Bruta: 33,1234%\./);
   assert.match(margens.resposta, /Margem Líquida: 6%\./);
@@ -130,5 +130,6 @@ test('recusa explícita para contabilidade oficial e promessa de resultado, sem 
   assert.notEqual(garantiaDivida.status, 'fora_do_escopo');
   const dentro = await ask('Qual foi a margem bruta no período selecionado?');
   assert.equal(dentro.status, 'suficiente');
-  assert.equal(queries.length, 1);
+  // A leitura de um indicador também consulta o fechamento anterior para a tendência.
+  assert.equal(queries.length, 2);
 });

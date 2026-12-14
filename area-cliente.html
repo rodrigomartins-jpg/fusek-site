@@ -414,13 +414,13 @@ recoveryRequestForm.onsubmit = async e => {
   e.preventDefault();
   const button = recoveryRequestForm.querySelector('button[type="submit"]');
   button.disabled = true;
-  recoveryRequestStatus.textContent = 'Solicitando link…';
+  recoveryRequestStatus.textContent = 'Enviando o link…';
   try {
     const { error } = await sb.auth.resetPasswordForEmail(recoveryEmail.value.trim(), {
       redirectTo: RECOVERY_REDIRECT
     });
     if (error && (error.status === 429 || error.status >= 500)) throw error;
-    recoveryRequestStatus.textContent = 'Se o e-mail puder receber o link, confira a caixa de entrada e o spam.';
+    recoveryRequestStatus.textContent = 'Link enviado. Se este e-mail estiver cadastrado, a mensagem chega em alguns minutos. Confira também o spam.';
   } catch {
     recoveryRequestStatus.textContent = 'Não foi possível enviar o link agora. Aguarde e tente novamente.';
   } finally {
@@ -527,7 +527,7 @@ loginForm.onsubmit = async e => {
     const password = document.getElementById('password').value;
     const { error } = await sb.auth.signInWithPassword({ email, password });
     if (error) {
-      loginStatus.textContent = 'Não foi possível entrar. Verifique o e-mail e a senha.';
+      loginStatus.textContent = 'Não foi possível entrar. Confira o e-mail e a senha e tente novamente.';
       return;
     }
     form.reset();
