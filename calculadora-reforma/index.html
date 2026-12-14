@@ -223,7 +223,7 @@ table.tab-c{min-width:0}
 <div class="f" data-vis="iss"><label for="iss">ISS do município (%)</label><input id="iss" type="text" inputmode="decimal" aria-describedby="erro-iss"><span class="h">Entre 2% e 5%. A referência é 5%.</span><span class="inline-erro" id="erro-iss" hidden></span></div>
 <div class="f" data-vis="issc"><label for="issC">ISS nas compras de serviço (%)</label><input id="issC" type="text" inputmode="decimal" aria-describedby="erro-issC"><span class="h">ISS nas notas dos fornecedores. A referência é 5%.</span><span class="inline-erro" id="erro-issC" hidden></span></div>
 <div class="f" data-vis="pserv"><label for="pServ">Parcela da receita com serviços (%)</label><input id="pServ" type="text" inputmode="decimal" aria-describedby="erro-pServ"><span class="h">Serviços no faturamento. O restante é mercadoria. A estimativa é sua.</span><span class="inline-erro" id="erro-pServ" hidden></span></div>
-<div class="f" data-vis="folha"><label for="folha12">Folha de salários dos últimos 12 meses (R$)</label><div class="pre"><span>R$</span><input id="folha12" type="text" inputmode="decimal" aria-describedby="erro-folha12" placeholder="200.000,00"></div><span class="h">Com pró-labore e encargos. Define o Fator R (Anexo III a partir de 28%). Zero é um valor válido.</span><span class="inline-erro" id="erro-folha12" hidden></span></div>
+<div class="f" data-vis="folha"><label for="folha12">Folha de salários dos últimos 12 meses (FS12, R$)</label><div class="pre"><span>R$</span><input id="folha12" type="text" inputmode="decimal" aria-describedby="erro-folha12" placeholder="200.000,00"></div><span class="h">Com pró-labore, CPP e FGTS efetivamente recolhidos. Define o Fator R (Anexo III a partir de 28%). Zero é um valor válido. Em 2027, a FS12 usa os 12 meses anteriores ao mês anterior ao período de apuração. Para o DAS de janeiro/2027, de dezembro/2025 a novembro/2026. Até 2026, valem os 12 meses anteriores ao próprio período.</span><span class="inline-erro" id="erro-folha12" hidden></span></div>
 <div class="f" data-vis="b2bv"><label for="b2bV">Vendas para empresas</label><select id="b2bV" aria-describedby="erro-b2bV"><option value="" selected>Selecione</option><option value="0">0%</option><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select><span class="h">Clientes do regime regular. A referência é 50%.</span><span class="inline-erro" id="erro-b2bV" hidden></span></div>
 </div>
 <div class="ref-box">
@@ -250,7 +250,7 @@ table.tab-c{min-width:0}
 <div class="f" data-vis="ipi"><label for="ipiC">IPI nas compras de insumos (%)</label><input id="ipiC" type="text" inputmode="decimal" aria-describedby="erro-ipiC"><span class="h">A referência é 5%.</span><span class="inline-erro" id="erro-ipiC" hidden></span></div>
 <div class="f" data-vis="ipi"><span class="lab">Zona Franca de Manaus</span><label class="f-ck"><input type="checkbox" id="zfm"> Produtos com industrialização na ZFM (IPI mantido em 2027)</label></div>
 <div class="f" data-vis="desp"><label for="despesas">Outras despesas com direito a crédito (R$)</label><div class="pre"><span>R$</span><input id="despesas" type="text" inputmode="decimal" aria-describedby="erro-despesas"></div><span class="h">Energia, aluguel e fretes pagos a empresas, sem repetir o que já entrou em compras. A referência é R$ 0. Zero é um valor.</span><span class="inline-erro" id="erro-despesas" hidden></span></div>
-<div class="f" data-vis="rbt"><label for="rbt12">Receita dos últimos 12 meses (RBT12, R$)</label><div class="pre"><span>R$</span><input id="rbt12" type="text" inputmode="decimal" aria-describedby="erro-rbt12"></div><span class="h">A referência é 12 vezes o faturamento do mês.</span><span class="inline-erro" id="erro-rbt12" hidden></span></div>
+<div class="f" data-vis="rbt"><label for="rbt12">Receita dos últimos 12 meses (RBT12, R$)</label><div class="pre"><span>R$</span><input id="rbt12" type="text" inputmode="decimal" aria-describedby="erro-rbt12"></div><span class="h">A referência é 12 vezes o faturamento do mês. Em 2027, a RBT12 usa os 12 meses anteriores ao mês anterior ao período de apuração. Para o DAS de janeiro/2027, de dezembro/2025 a novembro/2026. Até 2026, valem os 12 meses anteriores ao próprio período.</span><span class="inline-erro" id="erro-rbt12" hidden></span></div>
 <div class="f" data-vis="enq"><label for="enq">Enquadramento do serviço no Simples</label><select id="enq" aria-describedby="erro-enq"><option value="" selected>Selecione</option><option value="FR">Sujeito ao Fator R (Anexo III ou V)</option><option value="III">Anexo III</option><option value="IV">Anexo IV</option><option value="V">Anexo V</option></select><span class="h">A referência é o Fator R.</span><span class="inline-erro" id="erro-enq" hidden></span></div>
 <div class="f radios"><span class="lab">Premissa de fornecedor</span>
 <label><input type="radio" name="premissa" value="base" checked> Fornecedor mantém o preço antes de IBS/CBS (padrão)</label>
@@ -444,9 +444,20 @@ var FusekEngine = (function () {
   function anexoServico(i) {
     var e = i.enq || 'FR';
     if (e === 'III' || e === 'IV' || e === 'V') return e;
+    if (i.folha12 == null || i.folha12 === '') {
+      var ef = new Error('Informe a folha com encargos (FS12). Zero é um valor válido.');
+      ef.code = 'FALTA_DADO';
+      throw ef;
+    }
     var rbt = i.rbt12 != null ? i.rbt12 : 12 * i.F;
-    var fr = (i.folha12 != null && rbt > 0) ? i.folha12 / rbt : 0;
-    return fr >= P.fator_r ? 'III' : 'V';
+    if (!(rbt > 0)) {
+      var er = new Error('Informe a receita dos 12 meses de referência.');
+      er.code = 'FALTA_DADO';
+      throw er;
+    }
+    // 4 casas no Fator R: 28,00% não oscila por ponto flutuante. Zero digitado continua Anexo V.
+    var fr4 = Math.round(i.folha12 * 10000 / rbt);
+    return fr4 >= 2800 ? 'III' : 'V';
   }
   // partes da receita no Simples: [{anexo, w}]
   function partesSimples(i) {
@@ -810,7 +821,7 @@ var FusekCalc = (function () {
     add('pTrat', trat !== 'padrao');
     if (p.sn && p.serv) {
       var enq = informado(inp.enq) ? inp.enq : (inp.referencia ? 'FR' : null);
-      if (enq === 'FR') list.push({ key: 'folha12', rotulo: 'Folha de salários dos últimos 12 meses' });
+      if (enq === 'FR') list.push({ key: 'folha12', rotulo: 'Folha com encargos (FS12)' });
     }
     return list;
   }
@@ -1112,7 +1123,7 @@ var FusekCalc = (function () {
   function campoOculto(el) { for (var n = el; n && n.nodeType === 1; n = n.parentElement) { if (n.hidden) return true; } return false; }
   var PCTS = ['icmsInterno', 'iss', 'pServ', 'pServC', 'margem', 'pTrat', 'icmsInternoR', 'issR', 'icmsCompras', 'st', 'mono', 'ipi', 'ipiC'];
   var ROT = { faturamento: 'Faturamento mensal', compras: 'Compras e serviços de empresas', icmsInterno: 'ICMS nas vendas', iss: 'ISS do município', pServ: 'Parcela da receita com serviços', pServC: 'Parcela das compras com serviços',
-    folha12: 'Folha de salários dos últimos 12 meses', margem: 'Margem operacional', pmr: 'Prazo médio de recebimento', pmp: 'Prazo médio de pagamento', pTrat: 'Parcela das vendas com o tratamento escolhido',
+    folha12: 'Folha com encargos (FS12)', margem: 'Margem operacional', pmr: 'Prazo médio de recebimento', pmp: 'Prazo médio de pagamento', pTrat: 'Parcela das vendas com o tratamento escolhido',
     icmsInternoR: 'ICMS nas vendas', issR: 'ISS do município', icmsCompras: 'ICMS nas compras', st: 'Vendas com ICMS-ST', mono: 'Vendas com PIS/Cofins monofásico', ipi: 'IPI nas vendas', ipiC: 'IPI nas compras',
     despesas: 'Outras despesas com direito a crédito', rbt12: 'Receita dos últimos 12 meses' };
 
@@ -1306,7 +1317,7 @@ var FusekCalc = (function () {
     (faltas || []).forEach(function (f) {
       var id = CAMPO_ID[f.key] ? CAMPO_ID[f.key](c) : null;
       if (!id) return;
-      var msg = f.key === 'pServ' || f.key === 'pServC' ? MSG_SPLIT[f.key] : (f.key === 'folha12' ? 'Informe a folha de salários dos últimos 12 meses para definir o Fator R (ou escolha o anexo em Refinar).' : MSG_CAMPO);
+      var msg = f.key === 'pServ' || f.key === 'pServC' ? MSG_SPLIT[f.key] : (f.key === 'folha12' ? 'Informe a folha com encargos (FS12) para definir o Fator R, ou escolha o anexo em Refinar.' : MSG_CAMPO);
       setInline(id, msg);
       var el = $(id);
       if (el && el.closest && el.closest('details.mais') && !el.closest('details.mais').open) { el.closest('details.mais').open = true; abriu = true; }
@@ -1637,16 +1648,23 @@ var FusekCalc = (function () {
     return cabeca('Qual é o anexo do serviço no Simples?', 'Nem todo serviço depende do Fator R. Se o DAS já mostra o anexo, use esse anexo. A folha só entra quando o enquadramento depende do Fator R.') +
       opcoes(FATOR, atual) + g + '<p class="inline-erro" id="jErro" hidden></p>' + botoes('Continuar', 'jSegue');
   }
+  var PERIODO = 'Em 2027, use os 12 meses anteriores ao mês anterior ao período de apuração. Para o DAS de janeiro/2027, de dezembro/2025 a novembro/2026. Até 2026, valem os 12 meses anteriores ao próprio período.';
   function telaFolha() {
-    return cabeca('Quanto a empresa pagou de salários e pró-labore nos últimos 12 meses?', 'A folha entra porque o serviço está sujeito ao Fator R. Zero é um valor válido e significa Fator R igual a zero.') +
-      campoValor('Folha e pró-labore em 12 meses', 'jValor', 'R$', 'Este valor não tem referência.') + botoes('Continuar', 'jSegue');
+    if (J.ajuda === 'anexo') {
+      return cabeca('Qual anexo aparece no DAS?', 'Anexo III, IV ou V, como está na apuração. A folha não entra nesse caminho.') +
+        opcoes([{ id: 'III', nome: 'Anexo III' }, { id: 'IV', nome: 'Anexo IV' }, { id: 'V', nome: 'Anexo V' }], J.enq) +
+        '<p class="inline-erro" id="jErro" hidden></p>' + botoes('Continuar', 'jSegue');
+    }
+    return cabeca('Qual foi a folha de salários, com encargos, nos 12 meses de referência (FS12)?', PERIODO) +
+      campoValor('FS12: salários, pró-labore, CPP e FGTS em 12 meses', 'jValor', 'R$', 'Some salários, pró-labore, 13º e autônomos pagos, mais a CPP (inclusive a recolhida no DAS) e o FGTS efetivamente recolhidos. Não entram aluguéis, distribuição de lucros, estagiários nem pagamentos a MEI. Zero é um valor válido.') +
+      '<p><button type="button" class="j-link" id="jAjuda">Prefiro informar o anexo que aparece no DAS</button></p>' + botoes('Continuar', 'jSegue');
   }
   function telaRbt() {
     var ajuda = J.ajuda === 'rbt'
       ? '<div class="aviso aviso-info">A receita dos últimos 12 meses aparece no extrato do Simples como RBT12. Se seguir sem o número, a conferência mostra 12 vezes o faturamento do mês para confirmação.</div>'
       : '';
-    return cabeca('Quanto sua empresa faturou nos últimos 12 meses?', 'É a receita bruta dos últimos 12 meses, a RBT12 do Simples.') +
-      ajuda + campoValor('Receita dos últimos 12 meses', 'jValor', 'R$', 'Acima de R$ 3,6 milhões a calculadora não cobre.') +
+    return cabeca('Quanto sua empresa faturou nos últimos 12 meses?', 'É a receita bruta dos últimos 12 meses, a RBT12 do Simples. ' + PERIODO) +
+      ajuda + campoValor('Receita dos últimos 12 meses', 'jValor', 'R$', 'Acima de R$ 3,6 milhões a calculadora não cobre. ' + PERIODO) +
       '<p><button type="button" class="j-link" id="jAjuda">Não sei. Usar 12 vezes o mês, na conferência</button></p>' + botoes('Continuar', 'jSegue');
   }
   function telaB2b() {
@@ -1856,6 +1874,12 @@ var FusekCalc = (function () {
       if (passo === 'fator') { J.enq = null; J.folha12 = null; }
       return false;
     }
+    if (passo === 'folha') {
+      J.enq = id;
+      J.folha12 = null;
+      J.ajuda = 'anexo';
+      return true;
+    }
     J.ajuda = null;
     if (passo === 'setor') J.atividade = id;
     if (passo === 'regime') J.regime = id;
@@ -1912,8 +1936,17 @@ var FusekCalc = (function () {
       if (J.ajuda === 'fator' || !J.enq) return erro('Escolha o anexo ou o Fator R. Sem isso a calculadora não escolhe um enquadramento.');
     }
     if (id === 'folha') {
+      if (J.ajuda === 'anexo') {
+        if (J.enq !== 'III' && J.enq !== 'IV' && J.enq !== 'V') return erro('Escolha o anexo que aparece no DAS.');
+        J.folha12 = null;
+        J.ajuda = null;
+        var dest = passos().indexOf('rbt12');
+        J.passo = dest < 0 ? passos().length - 1 : dest;
+        mostrarPasso();
+        return;
+      }
       var fo = lerNumero('jValor');
-      if (!fo.ok || fo.vazio || fo.v == null) return erro('Informe a folha. Zero é um valor válido.');
+      if (!fo.ok || fo.vazio || fo.v == null) return erro('Informe a folha com encargos (FS12). Zero é um valor válido.');
       if (fo.v < 0) return erro('A folha não pode ser negativa.');
       J.folha12 = fo.v; J.enq = 'FR';
     }
@@ -2001,6 +2034,13 @@ var FusekCalc = (function () {
     var voltar = $('jVoltar');
     if (voltar) voltar.addEventListener('click', function () {
       cancelar();
+      if (passos()[J.passo] === 'folha' && J.ajuda === 'anexo') {
+        J.ajuda = null;
+        J.enq = 'FR';
+        J.folha12 = null;
+        mostrarPasso();
+        return;
+      }
       if ($('jCompleto') || ($('jFluxo').getAttribute('data-passo') === 'resultado')) { J.ajuda = null; mostrarPasso(); return; }
       if (J.passo > 0) { J.passo -= 1; J.ajuda = null; mostrarPasso(); }
       else { $('jLanding').hidden = false; $('jFluxo').hidden = true; if (UI.invalidar) UI.invalidar(); }
@@ -2010,6 +2050,7 @@ var FusekCalc = (function () {
     if (ajuda) ajuda.addEventListener('click', function () {
       var passo = passos()[J.passo];
       if (passo === 'compras') J.ajuda = 'compras';
+      if (passo === 'folha') J.ajuda = 'anexo';
       if (passo === 'rbt12') { J.rbt12Ref = true; J.ajuda = 'rbt'; }
       mostrarPasso();
     });
