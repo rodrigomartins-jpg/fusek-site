@@ -1,0 +1,24 @@
+name: tests
+on:
+  pull_request:
+  push:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: A página publicada corresponde ao fonte
+        run: |
+          python3 calculadora-reforma/src/build.py
+          git diff --exit-code -- calculadora-reforma/index.html
+      - name: Indexação e página da calculadora
+        run: node --test test/seo.test.js calculadora-reforma/testes/pagina.test.js
+      - name: Motor v2
+        run: node calculadora-reforma/testes/teste_v2.js
+      - name: Regressão de comércio contra a v1
+        run: node calculadora-reforma/testes/regressao_v1_comercio.js
+      - name: Preço neutro no saldo de ICMS
+        run: node calculadora-reforma/testes/regressao_preco_neutro.js
