@@ -118,9 +118,17 @@ body.chat-open .portal-brand{display:none}
 .chat-card .internal{margin:0;padding-top:8px}
 .chat-card .internal textarea{min-height:92px;height:12vh;max-height:130px}
 .chat-card .feedback{margin:0}
+.chat-stage{min-height:0;height:100%;display:flex;flex-direction:column}
+.chat-stage>.chat-body{flex:1;min-height:0}
+.escala-host{flex:1;min-height:0;overflow:auto;background:var(--bg)}
+.modulos{display:flex;gap:6px;flex-wrap:wrap}
+.modulo-btn{min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer}
+.modulo-btn[aria-pressed="true"]{background:var(--g);color:#fff;border-color:var(--g)}
+.chat-bar{flex-wrap:wrap}
 @media(max-width:660px){
   body.chat-open .portal-shell{border:0;border-radius:0}
   .chat-card .msg{max-width:92%}
+  .modulos{order:5;width:100%}
 }
 .hidden{display:none}
 </style>
@@ -182,9 +190,14 @@ body.chat-open .portal-brand{display:none}
       <a class="chat-back" href="/" aria-label="Voltar ao site">←</a>
       <img class="chat-avatar" src="/assets/area-cliente/fusek-simbolo.webp" width="40" height="40" alt="">
       <div><h1 id="chatTitle">Fušek</h1><p class="chat-presence">online</p></div>
+      <div class="modulos" role="tablist" aria-label="Módulos da Área do Cliente">
+        <button class="modulo-btn" id="modConsulta" type="button" aria-pressed="true">Consulta</button>
+        <button class="modulo-btn" id="modEscala" type="button" aria-pressed="false">Escala 5x2 &amp; Margem</button>
+      </div>
       <button class="logout chat-logout" id="logoutBtn" type="button">Sair</button>
     </header>
-    <div class="chat-body">
+    <div class="chat-stage">
+    <div class="chat-body" id="consultaPainel">
       <div class="scope hidden" id="companyScope">
         <label for="cliente">Empresa</label>
         <select id="cliente" disabled><option value="">Nenhuma empresa disponível</option></select>
@@ -215,6 +228,8 @@ body.chat-open .portal-brand{display:none}
         <button class="logout hidden" id="copyBtn" type="button">Copiar prompt</button>
         <textarea class="hidden" id="promptText" aria-label="Prompt para análise interna" readonly></textarea>
       </div>
+    </div>
+    <div id="escalaPainel" class="escala-host hidden"></div>
     </div>
   </section>
   </div>
@@ -386,6 +401,8 @@ function showLogin(message = '') {
   chatCard.classList.add('hidden');
   document.body.classList.remove('chat-open');
   internalTools.classList.add('hidden');
+  mostrarModulo('consulta');
+  if (window.FusekEscalaUI) window.FusekEscalaUI.unmount(document.getElementById('escalaPainel'));
 }
 
 function showRecoveryRequest(message = '') {
@@ -620,6 +637,58 @@ copyBtn.onclick = async () => {
     chatStatus.textContent = 'Selecione e copie o texto do prompt.';
   }
 };
+
+const escalaPainel = document.getElementById('escalaPainel');
+
+function mostrarModulo(qual) {
+  const escala = qual === 'escala';
+  document.getElementById('consultaPainel').classList.toggle('hidden', escala);
+  escalaPainel.classList.toggle('hidden', !escala);
+  document.getElementById('modConsulta').setAttribute('aria-pressed', String(!escala));
+  document.getElementById('modEscala').setAttribute('aria-pressed', String(escala));
+}
+
+function carregarScript(src) {
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector('script[data-escala="' + src + '"]');
+    if (existing) {
+      if (existing.dataset.pronto === '1') resolve();
+      else existing.addEventListener('load', () => resolve(), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = src;
+    script.dataset.escala = src;
+    script.onload = () => { script.dataset.pronto = '1'; resolve(); };
+    script.onerror = () => reject(new Error('modulo'));
+    document.body.appendChild(script);
+  });
+}
+
+async function carregarEscala() {
+  await carregarScript('/area-cliente/escala/engine.js');
+  await carregarScript('/area-cliente/escala/grade.js');
+  await carregarScript('/area-cliente/escala/ui.js');
+}
+
+async function abrirEscala() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session?.user) {
+    showLogin('Sua sessão expirou. Entre novamente.');
+    return;
+  }
+  try {
+    await carregarEscala();
+    window.FusekEscalaUI.mount(escalaPainel, data.session);
+    mostrarModulo('escala');
+  } catch {
+    mostrarModulo('consulta');
+    chatStatus.textContent = 'Não foi possível abrir o módulo agora.';
+  }
+}
+
+document.getElementById('modConsulta').onclick = () => mostrarModulo('consulta');
+document.getElementById('modEscala').onclick = () => { abrirEscala(); };
 
 sb.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY' && session?.user?.id) showPasswordReset(session.user.id);
