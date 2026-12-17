@@ -9,3 +9,5 @@
   X-Robots-Tag: noindex, follow
 /area-cliente.html
   X-Robots-Tag: noindex, follow
+/area-cliente/escala/*
+  X-Robots-Tag: noindex, nofollow

@@ -22,3 +22,5 @@ jobs:
         run: node calculadora-reforma/testes/regressao_v1_comercio.js
       - name: Preço neutro no saldo de ICMS
         run: node calculadora-reforma/testes/regressao_preco_neutro.js
+      - name: Escala 5x2 na Área do Cliente
+        run: node --test area-cliente/escala/testes/*.test.js
