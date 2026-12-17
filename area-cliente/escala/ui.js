@@ -106,30 +106,28 @@ function brl(n) {
   }
 
   function impactoDe(etapa, id) {
-    var f = etapa.cenarios.flexivel;
-    if (id === 'flexivel') return f.escolha === 'intermitente' ? f.intermitente.impactoPp : f.parcial.impactoPp;
+    if (id === 'flexivel') return etapa.cenarios.flexivel.parcial.impactoPp;
     return etapa.cenarios[id].impactoPp;
   }
 
   function fraseEntre(codigo) {
     if (codigo === 'horaExtra') return 'Entre hora extra e contratação, a hora extra custa menos.';
     if (codigo === 'folguista') return 'Entre hora extra e contratação, o folguista custa menos.';
+    if (codigo === 'horaExtraInviavel') return 'A hora extra ultrapassa o limite conservador por pessoa e fica fora da escolha.';
     return 'Hora extra e folguista ficam no mesmo custo neste volume.';
   }
 
   function textoCombo(c) {
-    if (c.modo === 'intermitente') return '30% da lacuna no redesenho por pico e intermitente no restante.';
-    if (c.modo === 'parcial-extra') return '30% da lacuna no redesenho, parcial de 26 h e hora extra no residual.';
-    return '30% da lacuna no redesenho e parcial de 26 h no restante.';
+    var contratos = c.contratosParciais === 1 ? '1 contrato parcial' : c.contratosParciais + ' contratos parciais';
+    return '30% da lacuna no redesenho por pico e ' + contratos + ' de ' + n1(c.horasCada) + ' h no restante.';
   }
 
   function linhasNeutraliza(item, sim) {
-    var partes = ['Reajuste de preço para neutralizar: ' + n2(item.reajuste) + '%'];
-    if (item.reajusteTributo != null) {
-      partes.push('Com tributo ilustrativo de ' + n1(sim.aliquota * 100) + '% sobre a receita adicional: ' + n2(item.reajusteTributo) + '%');
-    }
+    var partes = [];
+    if (item.reajusteLucro != null) partes.push('Reajuste que preserva o lucro em reais: ' + n2(item.reajusteLucro) + '%');
+    if (item.reajusteMargem != null) partes.push('Reajuste que preserva a margem de ' + n1(sim.margem) + '%: ' + n2(item.reajusteMargem) + '%');
     if (item.cmvReducao != null) partes.push('Redução de CMV que neutraliza: ' + n1(item.cmvReducao) + '%');
-    return partes.join('. ') + '.';
+    return partes.length ? partes.join('. ') + '.' : '';
   }
 
   function cartao(sim, id, melhor) {
@@ -146,26 +144,24 @@ function brl(n) {
     if (id === 'horaExtra') {
       var he = etapa.cenarios.horaExtra;
       valor.textContent = brl(he.custo);
-      sub1.textContent = n1(he.pctFolha) + '% da folha · ' + pp(he.impactoPp) + ' na margem';
-      sub2.textContent = 'Multiplicador de ' + n2(etapa.multiplicador) + '× sobre a hora normal, com DSR de 1/6 e reflexos em férias + 1/3, 13º e FGTS.';
-      sub3.textContent = linhasNeutraliza(he, sim);
+      sub1.textContent = (he.viavel ? '' : 'Fora da escolha. ') + n1(he.pctFolha) + '% da folha · ' + pp(he.impactoPp) + ' na margem';
+      sub2.textContent = 'Multiplicador de ' + n2(etapa.multiplicador) + '× sobre a hora normal. Mix de ' + n1(sim.pctHe100 * 100) + '% a 100% e o restante com adicional de ' + n1(sim.adicional * 100) + '%, com DSR de 1/6.';
+      sub3.textContent = (he.viavel ? '' : he.motivo + ' ') + linhasNeutraliza(he, sim);
     } else if (id === 'folguista') {
       var fo = etapa.cenarios.folguista;
       valor.textContent = brl(fo.custo);
       sub1.textContent = n1(fo.pctFolha) + '% da folha · ' + pp(fo.impactoPp) + ' na margem';
-      sub2.textContent = fo.contratos === 1 ? '1 folguista CLT.' : fo.contratos + ' folguistas CLT.';
+      sub2.textContent = fo.contratos === 1 ? '1 folguista CLT para a lacuna de horas.' : fo.contratos + ' folguistas CLT para a lacuna de horas.';
       sub2.textContent += fo.ociosidadeSemana > 0.05
         ? ' A cobertura excede a lacuna em ' + n1(fo.ociosidadeSemana) + ' h por semana.'
         : ' A jornada cobre a lacuna de horas.';
       sub3.textContent = linhasNeutraliza(fo, sim);
     } else if (id === 'flexivel') {
       var fx = etapa.cenarios.flexivel;
-      var escolhido = fx.escolha === 'intermitente' ? fx.intermitente : fx.parcial;
-      valor.textContent = brl(escolhido.custo);
-      sub1.textContent = 'Menor formato desta família · ' + pp(escolhido.impactoPp) + ' na margem';
-      var cobre = fx.parcial.cobreComUm ? ' cobre a lacuna' : ' não cobre a lacuna sozinho';
-      sub2.textContent = 'Parcial de 26 h: ' + brl(fx.parcial.umContrato) + ' (' + n1(fx.parcial.horasMes) + ' h/mês, ' + cobre + '). Contratos para cobrir: ' + fx.parcial.contratos + ', ' + brl(fx.parcial.custo) + '.';
-      sub3.textContent = 'Intermitente nos picos: ' + brl(fx.intermitente.custo) + ' pelas ' + n1(etapa.lacunaMes) + ' h da lacuna. ' + linhasNeutraliza(escolhido, sim);
+      valor.textContent = brl(fx.parcial.custo);
+      sub1.textContent = pp(fx.parcial.impactoPp) + ' na margem · equilíbrio com a hora extra em ' + etapa.equilibrioParcial + ' h/mês';
+      sub2.textContent = fx.parcial.contratos + (fx.parcial.contratos === 1 ? ' contrato de ' : ' contratos de ') + n1(fx.parcial.horasCada) + ' h/semana (' + n1(fx.parcial.horasMes) + ' h/mês).';
+      sub3.textContent = 'Intermitente, referência para pico descontínuo: ' + brl(fx.intermitente.custo) + '. ' + fx.intermitente.aviso + ' ' + linhasNeutraliza(fx.parcial, sim);
     } else {
       var cb = etapa.cenarios.combinacao;
       valor.textContent = brl(cb.custo);
@@ -194,9 +190,10 @@ function brl(n) {
       var nome = E.NOMES[etapa.menor.id];
       paragrafo(quando + ', o menor custo é ' + nome + ': ' + brl(etapa.menor.custo) + ' por mês (' + pp(impactoDe(etapa, etapa.menor.id)) + ' de margem). ' + fraseEntre(etapa.entreHeEFolguista));
     });
-    paragrafo('Um folguista passa a custar menos a partir de ' + sim.veredito.equilibrio42 + ' horas extras por mês na equipe na etapa de 42 horas, e de ' + sim.veredito.equilibrio40 + ' horas na etapa de 40 horas.');
+    paragrafo('Um folguista integral passa a custar menos que a hora extra a partir de ' + sim.veredito.equilibrio42 + ' horas extras por mês na etapa de 42 horas, e de ' + sim.veredito.equilibrio40 + ' horas na etapa de 40 horas. O parcial dimensionado à lacuna cruza a hora extra em ' + sim.veredito.equilibrioParcial42 + ' h/mês e ' + sim.veredito.equilibrioParcial40 + ' h/mês.');
     var atual = sim.atual;
-    paragrafo('Na etapa selecionada, a lacuna para manter as mesmas horas de funcionamento é de ' + n1(atual.lacunaSemana) + ' h por semana (' + n1(atual.lacunaMes) + ' h por mês).');
+    var pr = atual.presenca;
+    paragrafo('Na etapa selecionada, a lacuna de horas é de ' + n1(atual.lacunaSemana) + ' h por semana (' + n1(atual.lacunaMes) + ' h por mês). A equipe também perde ' + pr.deficitDiasPessoa + ' presenças por semana, de ' + n1(pr.presencaDiaAntes) + ' para ' + n1(pr.presencaDiaDepois) + ' pessoas por dia (' + n1(pr.variacao * 100) + '%). Se esses turnos forem indivisíveis, a cobertura de presenças pede ' + pr.folguistasPorPresenca + (pr.folguistasPorPresenca === 1 ? ' folguista.' : ' folguistas.'));
     painel.appendChild(v);
     var grid = h('<div class="es-cenarios es-bloco"></div>');
     ['horaExtra', 'folguista', 'flexivel', 'combinacao'].forEach(function (id) {
@@ -204,7 +201,9 @@ function brl(n) {
     });
     painel.appendChild(grid);
     var nota = h('<p class="es-rodape"></p>');
-    nota.textContent = 'Simulação ilustrativa. A equipe sai de 44 horas semanais, o salário permanece e o mês tem 52/12 semanas. A hora extra inclui DSR de 1/6 e reflexos em 13º, férias + 1/3, FGTS e provisão rescisória equivalente a 50% do FGTS. A folha atual desta simulação é ' + brl(sim.folhaAtual) + '. O prazo de 15/01/2027 no eSocial é declaratório. Cada empresa confronta o resultado com a própria folha, a convenção coletiva e o movimento por turno.';
+    var ali = sim.aliquota == null ? 'acima do teto do Simples' : n1(sim.aliquota * 100) + '%';
+    var origem = sim.aliquotaOrigem === 'anexo-i' ? 'marginal do Anexo I sobre a receita de 12 meses' : (sim.aliquotaOrigem === 'informada' ? 'informada neste cenário' : (sim.aliquotaOrigem === 'zero' ? 'sem gross-up até o preenchimento do campo' : 'não calculada'));
+    nota.textContent = 'Simulação ilustrativa. A folha fixa usa 13º (1/12) e o terço de férias (1/36): o salário do mês de férias já está nos 12 salários. Cobertura de férias por substituto e rescisão não são somadas automaticamente, para evitar dupla contagem (CPC 33). A hora extra habitual inclui a média integral nas férias + 1/3, o DSR de 1/6 e o FGTS. A folha atual desta simulação é ' + brl(sim.folhaAtual) + '. Alíquota usada no repasse: ' + ali + ', ' + origem + '. O prazo de 15/01/2027 no eSocial é declaratório.';
     painel.appendChild(nota);
     painel.appendChild(consultor());
   }
@@ -245,6 +244,8 @@ function brl(n) {
       beneficios: beneficios == null ? 0 : beneficios,
       cmv: cmv
     };
+    var he100 = E.lerNumero(raiz.querySelector('#es-he100').value);
+    if (he100 != null) entrada.pctHe100 = he100 / 100;
     if (ali != null) entrada.aliquotaReceita = ali / 100;
     return { entrada: entrada };
   }
@@ -259,6 +260,7 @@ function brl(n) {
     raiz.querySelector('#es-mar').value = String(p.margem);
     raiz.querySelector('#es-reg').value = p.regime;
     raiz.querySelector('#es-adi').value = String(p.adicionalHe);
+    raiz.querySelector('#es-he100').value = String((p.pctHe100 == null ? 0.2 : p.pctHe100) * 100);
     raiz.querySelector('#es-ben').value = moedaCampo(p.beneficios);
     raiz.querySelector('#es-cmv').value = String(p.cmv);
     raiz.querySelector('#es-ali').value = '';
@@ -543,9 +545,10 @@ function brl(n) {
             '<details class="no-print"><summary>Ajuste de adicional, benefícios e CMV</summary>' +
               '<div class="es-grid es-bloco">' +
                 '<label>Adicional de hora extra<select id="es-adi"><option value="0.5">50% — padrão</option><option value="0.55">55% — panificação SP, CCT 2025/2026</option><option value="1">100% — domingo ou feriado, quando devido</option></select></label>' +
+                '<label>Parcela da hora extra a 100% (%)<input id="es-he100" inputmode="decimal" autocomplete="off"><span class="es-hint">Domingos e feriados, quando o adicional de 100% é devido. O restante usa o adicional ao lado. Padrão: 20%.</span></label>' +
                 '<label>Benefícios médios por pessoa<input id="es-ben" inputmode="decimal" autocomplete="off"></label>' +
                 '<label>CMV (%)<input id="es-cmv" inputmode="decimal" autocomplete="off"><span class="es-hint">Usado só para estimar a redução que neutraliza o custo.</span></label>' +
-                '<label>Alíquota efetiva sobre a receita adicional (%)<input id="es-ali" inputmode="decimal" autocomplete="off"><span class="es-hint">Em branco, o Simples usa 7,3% ilustrativos. Presumido e Real mostram o reajuste sem esse gross-up.</span></label>' +
+                '<label>Alíquota sobre a receita adicional (%)<input id="es-ali" inputmode="decimal" autocomplete="off"><span class="es-hint">Em branco, o Simples usa a alíquota marginal do Anexo I pelo faturamento dos últimos 12 meses. Presumido e Real ficam sem gross-up até este campo ser preenchido.</span></label>' +
               '</div>' +
             '</details>' +
             '<p class="es-estado" id="es-estado" role="status"></p>' +
