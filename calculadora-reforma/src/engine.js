@@ -172,9 +172,20 @@ var FusekEngine = (function () {
   function anexoServico(i) {
     var e = i.enq || 'FR';
     if (e === 'III' || e === 'IV' || e === 'V') return e;
+    if (i.folha12 == null || i.folha12 === '') {
+      var ef = new Error('Informe a folha com encargos (FS12). Zero é um valor válido.');
+      ef.code = 'FALTA_DADO';
+      throw ef;
+    }
     var rbt = i.rbt12 != null ? i.rbt12 : 12 * i.F;
-    var fr = (i.folha12 != null && rbt > 0) ? i.folha12 / rbt : 0;
-    return fr >= P.fator_r ? 'III' : 'V';
+    if (!(rbt > 0)) {
+      var er = new Error('Informe a receita dos 12 meses de referência.');
+      er.code = 'FALTA_DADO';
+      throw er;
+    }
+    // 4 casas no Fator R: 28,00% não oscila por ponto flutuante. Zero digitado continua Anexo V.
+    var fr4 = Math.round(i.folha12 * 10000 / rbt);
+    return fr4 >= 2800 ? 'III' : 'V';
   }
   // partes da receita no Simples: [{anexo, w}]
   function partesSimples(i) {

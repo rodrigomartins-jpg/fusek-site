@@ -192,16 +192,23 @@
     return cabeca('Qual é o anexo do serviço no Simples?', 'Nem todo serviço depende do Fator R. Se o DAS já mostra o anexo, use esse anexo. A folha só entra quando o enquadramento depende do Fator R.') +
       opcoes(FATOR, atual) + g + '<p class="inline-erro" id="jErro" hidden></p>' + botoes('Continuar', 'jSegue');
   }
+  var PERIODO = 'Em 2027, use os 12 meses anteriores ao mês anterior ao período de apuração. Para o DAS de janeiro/2027, de dezembro/2025 a novembro/2026. Até 2026, valem os 12 meses anteriores ao próprio período.';
   function telaFolha() {
-    return cabeca('Quanto a empresa pagou de salários e pró-labore nos últimos 12 meses?', 'A folha entra porque o serviço está sujeito ao Fator R. Zero é um valor válido e significa Fator R igual a zero.') +
-      campoValor('Folha e pró-labore em 12 meses', 'jValor', 'R$', 'Este valor não tem referência.') + botoes('Continuar', 'jSegue');
+    if (J.ajuda === 'anexo') {
+      return cabeca('Qual anexo aparece no DAS?', 'Anexo III, IV ou V, como está na apuração. A folha não entra nesse caminho.') +
+        opcoes([{ id: 'III', nome: 'Anexo III' }, { id: 'IV', nome: 'Anexo IV' }, { id: 'V', nome: 'Anexo V' }], J.enq) +
+        '<p class="inline-erro" id="jErro" hidden></p>' + botoes('Continuar', 'jSegue');
+    }
+    return cabeca('Qual foi a folha de salários, com encargos, nos 12 meses de referência (FS12)?', PERIODO) +
+      campoValor('FS12: salários, pró-labore, CPP e FGTS em 12 meses', 'jValor', 'R$', 'Some salários, pró-labore, 13º e autônomos pagos, mais a CPP (inclusive a recolhida no DAS) e o FGTS efetivamente recolhidos. Não entram aluguéis, distribuição de lucros, estagiários nem pagamentos a MEI. Zero é um valor válido.') +
+      '<p><button type="button" class="j-link" id="jAjuda">Prefiro informar o anexo que aparece no DAS</button></p>' + botoes('Continuar', 'jSegue');
   }
   function telaRbt() {
     var ajuda = J.ajuda === 'rbt'
       ? '<div class="aviso aviso-info">A receita dos últimos 12 meses aparece no extrato do Simples como RBT12. Se seguir sem o número, a conferência mostra 12 vezes o faturamento do mês para confirmação.</div>'
       : '';
-    return cabeca('Quanto sua empresa faturou nos últimos 12 meses?', 'É a receita bruta dos últimos 12 meses, a RBT12 do Simples.') +
-      ajuda + campoValor('Receita dos últimos 12 meses', 'jValor', 'R$', 'Acima de R$ 3,6 milhões a calculadora não cobre.') +
+    return cabeca('Quanto sua empresa faturou nos últimos 12 meses?', 'É a receita bruta dos últimos 12 meses, a RBT12 do Simples. ' + PERIODO) +
+      ajuda + campoValor('Receita dos últimos 12 meses', 'jValor', 'R$', 'Acima de R$ 3,6 milhões a calculadora não cobre. ' + PERIODO) +
       '<p><button type="button" class="j-link" id="jAjuda">Não sei. Usar 12 vezes o mês, na conferência</button></p>' + botoes('Continuar', 'jSegue');
   }
   function telaB2b() {
@@ -411,6 +418,12 @@
       if (passo === 'fator') { J.enq = null; J.folha12 = null; }
       return false;
     }
+    if (passo === 'folha') {
+      J.enq = id;
+      J.folha12 = null;
+      J.ajuda = 'anexo';
+      return true;
+    }
     J.ajuda = null;
     if (passo === 'setor') J.atividade = id;
     if (passo === 'regime') J.regime = id;
@@ -467,8 +480,17 @@
       if (J.ajuda === 'fator' || !J.enq) return erro('Escolha o anexo ou o Fator R. Sem isso a calculadora não escolhe um enquadramento.');
     }
     if (id === 'folha') {
+      if (J.ajuda === 'anexo') {
+        if (J.enq !== 'III' && J.enq !== 'IV' && J.enq !== 'V') return erro('Escolha o anexo que aparece no DAS.');
+        J.folha12 = null;
+        J.ajuda = null;
+        var dest = passos().indexOf('rbt12');
+        J.passo = dest < 0 ? passos().length - 1 : dest;
+        mostrarPasso();
+        return;
+      }
       var fo = lerNumero('jValor');
-      if (!fo.ok || fo.vazio || fo.v == null) return erro('Informe a folha. Zero é um valor válido.');
+      if (!fo.ok || fo.vazio || fo.v == null) return erro('Informe a folha com encargos (FS12). Zero é um valor válido.');
       if (fo.v < 0) return erro('A folha não pode ser negativa.');
       J.folha12 = fo.v; J.enq = 'FR';
     }
@@ -556,6 +578,13 @@
     var voltar = $('jVoltar');
     if (voltar) voltar.addEventListener('click', function () {
       cancelar();
+      if (passos()[J.passo] === 'folha' && J.ajuda === 'anexo') {
+        J.ajuda = null;
+        J.enq = 'FR';
+        J.folha12 = null;
+        mostrarPasso();
+        return;
+      }
       if ($('jCompleto') || ($('jFluxo').getAttribute('data-passo') === 'resultado')) { J.ajuda = null; mostrarPasso(); return; }
       if (J.passo > 0) { J.passo -= 1; J.ajuda = null; mostrarPasso(); }
       else { $('jLanding').hidden = false; $('jFluxo').hidden = true; if (UI.invalidar) UI.invalidar(); }
@@ -565,6 +594,7 @@
     if (ajuda) ajuda.addEventListener('click', function () {
       var passo = passos()[J.passo];
       if (passo === 'compras') J.ajuda = 'compras';
+      if (passo === 'folha') J.ajuda = 'anexo';
       if (passo === 'rbt12') { J.rbt12Ref = true; J.ajuda = 'rbt'; }
       mostrarPasso();
     });

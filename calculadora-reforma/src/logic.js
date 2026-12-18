@@ -90,7 +90,7 @@ var FusekCalc = (function () {
     add('pTrat', trat !== 'padrao');
     if (p.sn && p.serv) {
       var enq = informado(inp.enq) ? inp.enq : (inp.referencia ? 'FR' : null);
-      if (enq === 'FR') list.push({ key: 'folha12', rotulo: 'Folha de salários dos últimos 12 meses' });
+      if (enq === 'FR') list.push({ key: 'folha12', rotulo: 'Folha com encargos (FS12)' });
     }
     return list;
   }

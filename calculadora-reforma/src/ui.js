@@ -129,7 +129,7 @@
   function campoOculto(el) { for (var n = el; n && n.nodeType === 1; n = n.parentElement) { if (n.hidden) return true; } return false; }
   var PCTS = ['icmsInterno', 'iss', 'pServ', 'pServC', 'margem', 'pTrat', 'icmsInternoR', 'issR', 'icmsCompras', 'st', 'mono', 'ipi', 'ipiC'];
   var ROT = { faturamento: 'Faturamento mensal', compras: 'Compras e serviços de empresas', icmsInterno: 'ICMS nas vendas', iss: 'ISS do município', pServ: 'Parcela da receita com serviços', pServC: 'Parcela das compras com serviços',
-    folha12: 'Folha de salários dos últimos 12 meses', margem: 'Margem operacional', pmr: 'Prazo médio de recebimento', pmp: 'Prazo médio de pagamento', pTrat: 'Parcela das vendas com o tratamento escolhido',
+    folha12: 'Folha com encargos (FS12)', margem: 'Margem operacional', pmr: 'Prazo médio de recebimento', pmp: 'Prazo médio de pagamento', pTrat: 'Parcela das vendas com o tratamento escolhido',
     icmsInternoR: 'ICMS nas vendas', issR: 'ISS do município', icmsCompras: 'ICMS nas compras', st: 'Vendas com ICMS-ST', mono: 'Vendas com PIS/Cofins monofásico', ipi: 'IPI nas vendas', ipiC: 'IPI nas compras',
     despesas: 'Outras despesas com direito a crédito', rbt12: 'Receita dos últimos 12 meses' };
 
@@ -323,7 +323,7 @@
     (faltas || []).forEach(function (f) {
       var id = CAMPO_ID[f.key] ? CAMPO_ID[f.key](c) : null;
       if (!id) return;
-      var msg = f.key === 'pServ' || f.key === 'pServC' ? MSG_SPLIT[f.key] : (f.key === 'folha12' ? 'Informe a folha de salários dos últimos 12 meses para definir o Fator R (ou escolha o anexo em Refinar).' : MSG_CAMPO);
+      var msg = f.key === 'pServ' || f.key === 'pServC' ? MSG_SPLIT[f.key] : (f.key === 'folha12' ? 'Informe a folha com encargos (FS12) para definir o Fator R, ou escolha o anexo em Refinar.' : MSG_CAMPO);
       setInline(id, msg);
       var el = $(id);
       if (el && el.closest && el.closest('details.mais') && !el.closest('details.mais').open) { el.closest('details.mais').open = true; abriu = true; }

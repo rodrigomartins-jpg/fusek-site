@@ -126,6 +126,34 @@ ATIV.forEach(at => REG.forEach(rg => {
   eq(g, 'mista: DAS = soma das partes', mi.s.das, 80000 * (0.6 * mi.s.partes[0].alef + 0.4 * mi.s.partes[1].alef), 1e-6);
   const hr = calc({ atividade: 'servicos', regime: 'Simples', F: 60000, C: 8000, folha12: 100000, b2b: 1, margem: 0.15, trat: 'r60' }).ref;
   eq(g, 'por fora com redução de 60%: débito', hr.s.h_deb, 0.105 * 0.4 * hr.s.h_base_v, 1e-6);
+  function dasMes(folha) {
+    return calc({ atividade: 'servicos', regime: 'Simples', F: 100000, C: 20000, rbt12: 1200000, folha12: folha, b2b: 0, enq: 'FR', pServC: 1, iss: 0.05, isc: 0.05, s: 0, referencia: false }).ref;
+  }
+  const abaixo = dasMes(335880);
+  yes(g, '27,99% fica no Anexo V', abaixo.s.anexo === 'V');
+  eq(g, 'DAS de 19.075 com folha de 335.880', Math.round(abaixo.s.das), 19075, 0.5);
+  const limite = dasMes(336000);
+  yes(g, '28,00% fica no Anexo III', limite.s.anexo === 'III');
+  eq(g, 'DAS de 13.030 com folha de 336.000', Math.round(limite.s.das), 13030, 0.5);
+  const acima28 = dasMes(336120);
+  yes(g, '28,01% fica no Anexo III', acima28.s.anexo === 'III');
+  const longe = dasMes(312000);
+  yes(g, 'folha de 312.000 fica no Anexo V', longe.s.anexo === 'V');
+  eq(g, 'DAS de 19.075 com folha de 312.000', Math.round(longe.s.das), 19075, 0.5);
+  const zeroFolha = dasMes(0);
+  yes(g, 'zero digitado continua Anexo V', zeroFolha.s.anexo === 'V');
+  let branco = null;
+  try { E.simples({ atividade: 'servicos', regime: 'Simples', F: 100000, C: 20000, rbt12: 1200000, enq: 'FR', g: 0, cg: 0, a: 0, ae: 0, iss: 0.05, isc: 0.05, s: 0, b2b: 0, PMR: 30, PMP: 30, margem: 0 }); }
+  catch (x) { branco = x; }
+  yes(g, 'folha em branco no motor é FALTA_DADO', branco && branco.code === 'FALTA_DADO');
+  let indefinida = null;
+  try { E.simples({ atividade: 'servicos', regime: 'Simples', F: 100000, C: 20000, rbt12: 1200000, enq: 'FR', folha12: undefined, g: 0, cg: 0, a: 0, ae: 0, iss: 0.05, isc: 0.05, s: 0, b2b: 0, PMR: 30, PMP: 30, margem: 0 }); }
+  catch (x) { indefinida = x; }
+  yes(g, 'folha undefined no motor é FALTA_DADO', indefinida && indefinida.code === 'FALTA_DADO');
+  let faltaApp = null;
+  try { calcularInformado({ atividade: 'servicos', regime: 'Simples', F: 100000, C: 20000, rbt12: 1200000, enq: 'FR', folha12: null, pServC: 1, iss: 0.05, isc: 0.05, s: 0, b2b: 0, referencia: false, PMR: 30, PMP: 30 }); }
+  catch (x) { faltaApp = x; }
+  yes(g, 'folha em branco na aplicação bloqueia', faltaApp && faltaApp.code === 'FALTA_DADO');
 })();
 // 7. Bordas
 (function () {
